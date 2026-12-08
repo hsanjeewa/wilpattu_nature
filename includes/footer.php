@@ -9,7 +9,7 @@ $footerLinks = getFooterLinks();
                 
                 <!-- Brand Column -->
                 <div class="lg:col-span-1">
-                    <a href="index.php" class="flex items-center gap-3 mb-6">
+                    <a href="/" class="flex items-center gap-3 mb-6">
                         <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center overflow-hidden">
                             <img src="<?php echo image('logo.png'); ?>" alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/48?text=WN'">
                         </div>
@@ -114,7 +114,7 @@ $footerLinks = getFooterLinks();
     </footer>
     
     <!-- WhatsApp Floating Button -->
-    <a href="https://wa.me/<?php echo preg_replace('/[^0-9]/', '', WHATSAPP_NUMBER); ?>?text=Hello! I'm interested in booking a safari at Wilpattu Nature." 
+            <a href="https://wa.me/<?php echo preg_replace('/[^0-9]/', '', WHATSAPP_NUMBER); ?>?text=Hello! I'm interested in booking a safari at Wilpattu Nature." 
        target="_blank"
        class="fixed bottom-6 right-6 z-50 group"
        x-data="{ showTooltip: false }"

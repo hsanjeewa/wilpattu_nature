@@ -26,6 +26,7 @@ wilpattu-nature/
 ├── pages/
 │   ├── home.php
 │   ├── gallery.php
+│   ├── 404.php
 │   └── partials/
 │       ├── hero.php
 │       ├── why-choose-us.php
@@ -35,6 +36,8 @@ wilpattu-nature/
 │       └── contact.php
 ├── api/
 │   └── booking.php
+├── robots.txt
+├── sitemap.xml
 ├── assets/
 │   └── images/
 │       ├── logo.png
@@ -55,7 +58,8 @@ wilpattu-nature/
 │           └── monkey_01.jpeg
 └── tests/
     ├── index.php
-    └── validate.php
+    ├── validate.php
+    └── verify-redirects.sh
 ```
 
 ## Deployment Steps
@@ -171,7 +175,7 @@ Expected output: All tests should pass ✓
 - [ ] Submit button works
 
 **Gallery Page:**
-- [ ] Gallery page loads (`?page=gallery`)
+- [ ] Gallery page loads (`/gallery`)
 - [ ] Lightbox works
 - [ ] Navigation works
 
@@ -203,7 +207,7 @@ Use an SQLite browser or edit `database/schema.sql` and re-import.
 ## Post-Deployment Checklist
 
 ### Security
-- [ ] Delete `tests/` folder (optional, for production)
+- [ ] Keep `tests/` blocked from public access (do not expose the validation helpers)
 - [ ] Ensure database file is not accessible via web
 - [ ] Check `.htaccess` is working
 - [ ] Verify PHP errors are hidden (display_errors = Off)
@@ -214,9 +218,12 @@ Use an SQLite browser or edit `database/schema.sql` and re-import.
 - [ ] Test page load speed
 
 ### SEO
-- [ ] Update meta description in `includes/header.php`
-- [ ] Add Google Analytics (optional)
-- [ ] Submit sitemap to Google
+- [ ] Confirm canonical origin is `https://www.wilpattunature.lk/`
+- [ ] Run `tests/verify-redirects.sh https://www.wilpattunature.lk`
+- [ ] Verify the GSC HTML-tag token renders in `<head>`
+- [ ] Submit `/sitemap.xml` to Google Search Console
+- [ ] Confirm the Google Business Profile is live
+- [ ] Check WhatsApp/Facebook/Twitter share previews show the leopard image
 
 ### Monitoring
 - [ ] Set up error logging

@@ -7,7 +7,7 @@ A complete PHP replication of the Wilpattu Nature safari booking website.
 - **Responsive Design** - Works on all devices
 - **Booking System** - Contact form with database storage
 - **Gallery** - Masonry layout with lightbox
-- **SEO Optimized** - Meta tags and structured data
+- **SEO Optimized** - Canonical URLs, social cards, structured data, sitemap
 - **Fast Loading** - CDN resources, optimized images
 
 ## Tech Stack
@@ -65,7 +65,17 @@ Or visit in browser:
 https://yourdomain.com/tests/validate.php
 ```
 
-### Step 4: Customize (Optional)
+### Step 4: Verify SEO Handoff
+
+After deployment, confirm the canonical origin is `https://www.wilpattunature.lk/` and run:
+
+```bash
+tests/verify-redirects.sh https://www.wilpattunature.lk
+```
+
+Then submit `/sitemap.xml` in Google Search Console and confirm the Google Business Profile is live.
+
+### Step 5: Customize (Optional)
 
 Edit `config.php` to update:
 - Site name and tagline
@@ -124,13 +134,16 @@ wilpattu-nature/
 │   │   └── gallery/
 │   ├── css/
 │   └── js/
+├── robots.txt
+├── sitemap.xml
 └── tests/
-    └── validate.php       # Validation tests
+    ├── validate.php       # Validation tests
+    └── verify-redirects.sh # Live redirect / canonical verification
 ```
 
 ## Pages
 
-### Homepage (`/` or `?page=home`)
+### Homepage (`/`)
 
 Sections:
 1. Hero - Full-screen background with CTAs
@@ -140,11 +153,13 @@ Sections:
 5. Wildlife Wonders - Featured gallery
 6. Contact/Booking - Form and contact info
 
-### Gallery Page (`?page=gallery`)
+### Gallery Page (`/gallery`)
 
 - Full masonry gallery grid
 - Lightbox with keyboard navigation
 - Double-click to expand
+
+Canonical route: `/gallery`
 
 ## Customization
 

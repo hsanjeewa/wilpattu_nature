@@ -309,14 +309,29 @@ foreach ($requiredFunctions as $func) {
 // Test 10: Head Metadata (per-page title, description, canonical, social)
 echo "\n--- Head Metadata ---\n";
 
+// Public pages should not start a session until the booking form needs it.
+$validator->test(
+    'Session Not Started By Config',
+    session_status() === PHP_SESSION_NONE,
+    'config.php should not start a session globally'
+);
+
 /**
  * Render a page through the router and return the HTML output.
  */
 function renderPage($page) {
-    $_GET['page'] = $page;
-    ob_start();
-    include __DIR__ . '/../index.php';
-    return ob_get_clean();
+    return renderPageWithStatus($page)[0];
+}
+
+/**
+ * Render a page and return its HTML plus the HTTP status code.
+ */
+function renderPageWithStatus($page) {
+    $repoRoot = realpath(__DIR__ . '/..');
+    $script = 'chdir(' . var_export($repoRoot, true) . '); $_GET["page"] = ' . var_export($page, true) . '; ob_start(); include "index.php"; $html = ob_get_clean(); echo json_encode(["status" => http_response_code(), "html" => base64_encode($html)]);';
+    $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script));
+    $data = json_decode($output ?: 'null', true) ?: [];
+    return [base64_decode($data['html'] ?? '') ?: '', $data['status'] ?? null];
 }
 
 /**
@@ -425,6 +440,117 @@ $validator->test(
         && stripos($homeHtml, 'google-site-verification') === false
         && stripos($galleryHtml, 'google-site-verification') === false,
     'google-site-verification meta must not render while the token is empty'
+);
+
+// Internal links should already use slug URLs.
+$validator->test(
+    'Rendered Pages Use Slug Links',
+    stripos($homeHtml, 'index.php?page=') === false && stripos($galleryHtml, 'index.php?page=') === false,
+    'Rendered pages still contain legacy query-string links'
+);
+
+// Share metadata should be complete and absolute.
+$homeOgImage = firstMatch('/<meta property="og:image" content="([^"]*)"/', $homeHtml);
+$galleryOgImage = firstMatch('/<meta property="og:image" content="([^"]*)"/', $galleryHtml);
+$homeOgUrl = firstMatch('/<meta property="og:url" content="([^"]*)"/', $homeHtml);
+$galleryOgUrl = firstMatch('/<meta property="og:url" content="([^"]*)"/', $galleryHtml);
+$homeOgSiteName = firstMatch('/<meta property="og:site_name" content="([^"]*)"/', $homeHtml);
+$homeOgLocale = firstMatch('/<meta property="og:locale" content="([^"]*)"/', $homeHtml);
+$homeOgImageWidth = firstMatch('/<meta property="og:image:width" content="([^"]*)"/', $homeHtml);
+$homeOgImageHeight = firstMatch('/<meta property="og:image:height" content="([^"]*)"/', $homeHtml);
+$homeOgImageAlt = firstMatch('/<meta property="og:image:alt" content="([^"]*)"/', $homeHtml);
+$twitterCard = firstMatch('/<meta name="twitter:card" content="([^"]*)"/', $homeHtml);
+$twitterImage = firstMatch('/<meta name="twitter:image" content="([^"]*)"/', $homeHtml);
+
+$validator->test(
+    'Open Graph Image Present',
+    !empty($homeOgImage) && !empty($galleryOgImage),
+    'Every page must render og:image'
+);
+$validator->test(
+    'Open Graph Image Is Absolute',
+    strpos($homeOgImage, 'https://www.wilpattunature.lk/') === 0 && strpos($galleryOgImage, 'https://www.wilpattunature.lk/') === 0,
+    'og:image must use absolute canonical-origin URLs'
+);
+$validator->test(
+    'Twitter Card Present',
+    $twitterCard === 'summary_large_image',
+    'twitter:card must be summary_large_image'
+);
+$validator->test(
+    'Open Graph URL Matches Canonical',
+    $homeOgUrl === 'https://www.wilpattunature.lk/' && $galleryOgUrl === 'https://www.wilpattunature.lk/gallery',
+    'og:url must match the canonical slug URLs'
+);
+$validator->test(
+    'Open Graph Site Data Present',
+    $homeOgSiteName === SITE_NAME && $homeOgLocale === 'en_US' && !empty($homeOgImageWidth) && !empty($homeOgImageHeight) && !empty($homeOgImageAlt),
+    'og:site_name, og:locale, and og:image size/alt tags must be present'
+);
+$validator->test(
+    'Twitter Image Present',
+    strpos($twitterImage, 'https://www.wilpattunature.lk/') === 0,
+    'twitter:image must use an absolute canonical-origin URL'
+);
+
+// 404 page should exist, return 404, and noindex itself.
+[$missingHtml, $missingStatus] = renderPageWithStatus('does-not-exist');
+$validator->test(
+    'Missing Route Returns 404',
+    $missingStatus === 404,
+    'Unknown routes must return HTTP 404'
+);
+$validator->test(
+    'Missing Route Renders 404 Content',
+    stripos($missingHtml, 'Page Not Found') !== false,
+    'Unknown routes must render the branded 404 page'
+);
+$validator->test(
+    '404 Page Is Noindex',
+    stripos($missingHtml, 'name="robots" content="noindex, nofollow"') !== false,
+    '404 page must noindex itself'
+);
+$validator->test(
+    '404 Page Omits Canonical',
+    stripos($missingHtml, 'rel="canonical"') === false,
+    '404 page must not emit a canonical link'
+);
+
+// robots.txt and sitemap.xml should be present and point at the canonical URLs.
+$robotsTxt = file_get_contents(__DIR__ . '/../robots.txt');
+$sitemapXml = file_get_contents(__DIR__ . '/../sitemap.xml');
+$validator->test(
+    'robots.txt Exists',
+    $robotsTxt !== false && stripos($robotsTxt, 'Sitemap: https://www.wilpattunature.lk/sitemap.xml') !== false,
+    'robots.txt must exist and reference the sitemap'
+);
+$validator->test(
+    'sitemap.xml Exists',
+    $sitemapXml !== false && stripos($sitemapXml, 'https://www.wilpattunature.lk/') !== false && stripos($sitemapXml, 'https://www.wilpattunature.lk/gallery') !== false,
+    'sitemap.xml must list the canonical Home and Gallery URLs'
+);
+
+// Deployment guardrails: redirects and access blocks should be codified in .htaccess.
+$htaccess = file_get_contents(__DIR__ . '/../.htaccess');
+$validator->test(
+    '.htaccess Has Canonical Redirects',
+    $htaccess !== false
+        && stripos($htaccess, 'www.wilpattunature.lk') !== false
+        && stripos($htaccess, 'RewriteRule ^gallery/?$ index.php?page=gallery') !== false,
+    '.htaccess must contain host canonicalization and gallery rewrite rules'
+);
+$testsHtaccess = file_get_contents(__DIR__ . '/.htaccess');
+$validator->test(
+    'tests/.htaccess Blocks Public Access',
+    $testsHtaccess !== false && stripos($testsHtaccess, 'Require all denied') !== false,
+    'tests/.htaccess must deny public access to the test helpers'
+);
+
+// Security / caching.
+$validator->test(
+    'Display Errors Disabled',
+    in_array(strtolower((string) ini_get('display_errors')), ['0', '', 'off', 'false'], true),
+    'display_errors must be off in production'
 );
 
 // Test 11: Structured Data (JSON-LD) - home page only

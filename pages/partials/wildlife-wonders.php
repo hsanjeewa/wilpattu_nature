@@ -87,7 +87,7 @@ $featuredImages = $db->getGalleryImages(true, 7);
         
         <!-- View All Button -->
         <div class="text-center mt-10">
-            <a href="index.php?page=gallery" class="inline-flex items-center gap-2 border-2 border-primary text-primary hover:bg-primary hover:text-dark-brown font-semibold px-8 py-3 rounded-lg transition-all duration-300">
+            <a href="/gallery" class="inline-flex items-center gap-2 border-2 border-primary text-primary hover:bg-primary hover:text-dark-brown font-semibold px-8 py-3 rounded-lg transition-all duration-300">
                 View All Photos
                 <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>

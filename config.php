@@ -8,7 +8,7 @@ loadEnv(__DIR__ . '/.env');
 
 // Error reporting (disable in production)
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 
 // Database configuration
 define('DB_PATH', __DIR__ . '/database/wilpattu.db');
@@ -64,13 +64,6 @@ define('TIKTOK_URL', 'https://www.tiktok.com/@wilpattuchamodsf');
 // Timezone
 date_default_timezone_set('Asia/Colombo');
 
-// Session start
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// CSRF Token generation
-if (!isset($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
+// Session is started lazily by csrfField()/verifyCsrfToken() so public pages
+// can remain cacheable until they actually need CSRF protection.
 ?>

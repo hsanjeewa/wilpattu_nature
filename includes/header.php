@@ -5,17 +5,27 @@ require_once __DIR__ . '/functions.php';
 //   $pageTitle         - <title> text
 //   $pageDescription   - meta description (also the og:description fallback)
 //   $pageCanonical     - site path for the canonical URL, e.g. '/gallery'
+//                        set to false/null to omit canonical output (404 page)
 //   $pageOgTitle       - optional og:title override
 //   $pageOgDescription - optional og:description override
 //   $pageOgType        - optional og:type override
+//   $pageOgImage       - optional og:image absolute URL override
+//   $pageOgImageAlt    - optional og:image:alt override
+//   $pageRobots        - optional robots meta content (e.g. 'noindex, nofollow')
 //   $pageJsonLd        - optional array of schema.org data, rendered as JSON-LD
 // Anything left unset falls back to the site-wide defaults below.
 $metaTitle = $pageTitle ?? SITE_NAME . ' | ' . SITE_TAGLINE;
 $metaDescription = $pageDescription ?? 'Experience Sri Lanka\'s largest national park with Wilpattu Nature. Expert-guided safaris with 90%+ leopard sighting rate. Book your adventure today!';
-$metaCanonical = canonicalUrl($pageCanonical ?? '/');
+$metaCanonical = (isset($pageCanonical) && $pageCanonical !== false && $pageCanonical !== null)
+    ? canonicalUrl($pageCanonical)
+    : null;
 $ogTitle = $pageOgTitle ?? $metaTitle;
 $ogDescription = $pageOgDescription ?? $metaDescription;
 $ogType = $pageOgType ?? 'website';
+$ogImage = $pageOgImage ?? (file_exists(__DIR__ . '/../assets/images/og-image.jpg')
+    ? canonicalUrl('/assets/images/og-image.jpg')
+    : canonicalUrl('/assets/images/hero/hero-elephant.webp'));
+$ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,6 +36,9 @@ $ogType = $pageOgType ?? 'website';
     
     <!-- Meta Tags -->
     <meta name="description" content="<?php echo e($metaDescription); ?>">
+    <?php if (!empty($pageRobots)): ?>
+    <meta name="robots" content="<?php echo e($pageRobots); ?>">
+    <?php endif; ?>
     
     <!-- Google Search Console verification: rendered only when a token is set.
          Owner: paste the token into GSC_VERIFICATION_TOKEN in config.php (instructions there). -->
@@ -34,13 +47,28 @@ $ogType = $pageOgType ?? 'website';
     <?php endif; ?>
     
     <!-- Canonical URL -->
+    <?php if ($metaCanonical !== null): ?>
     <link rel="canonical" href="<?php echo e($metaCanonical); ?>">
+    <?php endif; ?>
     
     <!-- Open Graph -->
     <meta property="og:title" content="<?php echo e($ogTitle); ?>">
     <meta property="og:description" content="<?php echo e($ogDescription); ?>">
     <meta property="og:type" content="<?php echo e($ogType); ?>">
+    <meta property="og:site_name" content="<?php echo e(SITE_NAME); ?>">
+    <?php if ($metaCanonical !== null): ?>
     <meta property="og:url" content="<?php echo e($metaCanonical); ?>">
+    <?php endif; ?>
+    <meta property="og:image" content="<?php echo e($ogImage); ?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="<?php echo e($ogImageAlt); ?>">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?php echo e($ogTitle); ?>">
+    <meta name="twitter:description" content="<?php echo e($ogDescription); ?>">
+    <meta name="twitter:image" content="<?php echo e($ogImage); ?>">
+    <meta name="twitter:image:alt" content="<?php echo e($ogImageAlt); ?>">
     
     <!-- Structured Data (JSON-LD; only when the page sets $pageJsonLd) -->
     <?php if (!empty($pageJsonLd)): ?>
@@ -140,7 +168,7 @@ $ogType = $pageOgType ?? 'website';
             <div class="flex items-center justify-between h-20">
                 
                 <!-- Logo -->
-                <a href="index.php" class="flex items-center gap-3">
+                <a href="/" class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center overflow-hidden">
                         <img src="<?php echo image('logo.png'); ?>" alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/40?text=WN'">
                     </div>
@@ -165,7 +193,7 @@ $ogType = $pageOgType ?? 'website';
                 </div>
                 
                 <!-- Book Now Button -->
-                <a href="index.php?page=home#contact" class="hidden md:inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-dark-brown font-semibold px-6 py-2.5 rounded-lg transition-all duration-300 hover:-translate-y-0.5">
+                <a href="/#contact" class="hidden md:inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-dark-brown font-semibold px-6 py-2.5 rounded-lg transition-all duration-300 hover:-translate-y-0.5">
                     <i data-lucide="phone" class="w-4 h-4"></i>
                     Book Now
                 </a>
@@ -199,7 +227,7 @@ $ogType = $pageOgType ?? 'website';
                         <?php echo e($nav['label']); ?>
                     </a>
                 <?php endforeach; ?>
-                <a href="index.php?page=home#contact" 
+                <a href="/#contact" 
                    class="block w-full text-center bg-primary text-dark-brown font-semibold px-6 py-3 rounded-lg mt-4">
                     Book Now
                 </a>

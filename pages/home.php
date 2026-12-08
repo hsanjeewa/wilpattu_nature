@@ -7,14 +7,16 @@ require_once __DIR__ . '/../includes/functions.php';
 $pageTitle = SITE_NAME . ' | Sri Lanka\'s Premier Wildlife Experience';
 $pageDescription = 'Book a Wilpattu safari with expert naturalists. Half-day, full-day and night safaris in Sri Lanka\'s largest national park - 90%+ leopard sighting rate.';
 $pageCanonical = '/';
+$pageOgImage = file_exists(__DIR__ . '/../assets/images/og-image.jpg')
+    ? canonicalUrl('/assets/images/og-image.jpg')
+    : canonicalUrl('/assets/images/hero/hero-elephant.webp');
+$pageOgImageAlt = 'Leopard in Wilpattu National Park';
 
 // JSON-LD structured data (home page only): the business as a LocalBusiness
 // and a TouristAttraction, cross-referenced by @id. Deliberately no
 // aggregateRating - self-serving ratings violate search-engine guidelines.
 // Geo coordinates are the verified Hunuwilagama Entrance (8.30755, 80.14805).
-$jsonLdImage = file_exists(__DIR__ . '/../assets/images/og-image.jpg')
-    ? canonicalUrl('/assets/images/og-image.jpg')
-    : canonicalUrl('/assets/images/hero/hero-elephant.webp');
+$jsonLdImage = $pageOgImage;
 $jsonLdAddress = [
     '@type' => 'PostalAddress',
     'streetAddress' => 'Wilpattu National Park',
