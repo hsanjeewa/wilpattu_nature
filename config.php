@@ -27,6 +27,16 @@ if (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) {
 define('SITE_NAME', 'Wilpattu Nature');
 define('SITE_TAGLINE', 'Sri Lanka\'s Premier Wildlife Experience');
 
+// Canonical origin for <link rel="canonical">, Open Graph URLs and sitemaps.
+// Fixed by docs/adr/0001-canonical-url-strategy.md - never derive from HTTP_HOST.
+define('CANONICAL_ORIGIN', 'https://www.wilpattunature.lk');
+
+// Google Search Console verification token (HTML tag method).
+// OWNER: paste the token from https://search.google.com/search-console
+// (Settings -> Ownership verification -> HTML tag) between the quotes below.
+// Leave empty to render no verification meta tag.
+define('GSC_VERIFICATION_TOKEN', '');
+
 // Contact information
 define('PHONE_PRIMARY', '+94711833590');
 define('PHONE_SECONDARY', '+94 77 207 5924');
