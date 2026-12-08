@@ -29,6 +29,7 @@ $featuredImages = $db->getGalleryImages(true, 7);
                     <img src="<?php echo image('gallery/' . $featuredImages[0]['filename']); ?>" 
                          alt="<?php echo e($featuredImages[0]['title']); ?>"
                          class="w-full h-full object-cover"
+                         loading="lazy"
                          onerror="this.src='https://via.placeholder.com/800x800?text=Wildlife'">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
                         <span class="text-white font-medium"><?php echo e($featuredImages[0]['title']); ?></span>
@@ -43,6 +44,7 @@ $featuredImages = $db->getGalleryImages(true, 7);
                     <img src="<?php echo image('gallery/' . $featuredImages[1]['filename']); ?>" 
                          alt="<?php echo e($featuredImages[1]['title']); ?>"
                          class="w-full h-full object-cover"
+                         loading="lazy"
                          onerror="this.src='https://via.placeholder.com/400x200?text=Safari'">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
                         <span class="text-white text-sm font-medium"><?php echo e($featuredImages[1]['title']); ?></span>
@@ -57,6 +59,7 @@ $featuredImages = $db->getGalleryImages(true, 7);
                     <img src="<?php echo image('gallery/' . $featuredImages[2]['filename']); ?>" 
                          alt="<?php echo e($featuredImages[2]['title']); ?>"
                          class="w-full h-full object-cover"
+                         loading="lazy"
                          onerror="this.src='https://via.placeholder.com/400x400?text=Nature'">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
                         <span class="text-white text-sm font-medium"><?php echo e($featuredImages[2]['title']); ?></span>
@@ -72,6 +75,7 @@ $featuredImages = $db->getGalleryImages(true, 7);
                         <img src="<?php echo image('gallery/' . $featuredImages[$i]['filename']); ?>" 
                              alt="<?php echo e($featuredImages[$i]['title']); ?>"
                              class="w-full h-full object-cover"
+                             loading="lazy"
                              onerror="this.src='https://via.placeholder.com/400x200?text=Wildlife'">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
                             <span class="text-white text-sm font-medium"><?php echo e($featuredImages[$i]['title']); ?></span>
