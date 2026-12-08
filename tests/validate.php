@@ -234,6 +234,38 @@ if (is_dir($galleryDir)) {
     );
 }
 
+// Test 6b: Gallery WebP
+echo "\n--- Gallery WebP ---\n";
+try {
+    $db = Database::getInstance();
+    $webpMissing = [];
+    foreach ($db->getGalleryImages() as $galleryImage) {
+        $resolved = image('gallery/' . $galleryImage['filename']);
+        if (substr($resolved, -5) !== '.webp' || !file_exists(__DIR__ . '/../' . $resolved)) {
+            $webpMissing[] = $galleryImage['filename'];
+        }
+    }
+    $validator->test(
+        'Gallery images resolve to WebP',
+        count($webpMissing) === 0,
+        'Not resolved to an existing .webp: ' . implode(', ', $webpMissing)
+    );
+} catch (Exception $e) {
+    $validator->test('Gallery images resolve to WebP', false, $e->getMessage());
+}
+
+$validator->test(
+    'Image helper falls back when no WebP exists',
+    image('logo.png') === 'assets/images/logo.png',
+    'image(\'logo.png\') should return the original path when no .webp sibling exists'
+);
+
+$validator->test(
+    'Image helper passes WebP paths through unchanged',
+    image('hero/hero-elephant.webp') === 'assets/images/hero/hero-elephant.webp',
+    'image() should return .webp input unchanged'
+);
+
 // Test 7: File Permissions
 echo "\n--- File Permissions ---\n";
 $validator->test(
