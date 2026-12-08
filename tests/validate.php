@@ -262,7 +262,8 @@ echo "\n--- Functions ---\n";
 $requiredFunctions = [
     'e', 'asset', 'image', 'formatPrice', 'csrfField', 
     'verifyCsrfToken', 'isValidEmail', 'getNavigation',
-    'getFeatures', 'getSafariInclusions', 'getSafariTimings'
+    'getFeatures', 'getSafariInclusions', 'getSafariTimings',
+    'canonicalUrl'
 ];
 
 foreach ($requiredFunctions as $func) {
@@ -272,6 +273,127 @@ foreach ($requiredFunctions as $func) {
         "Function $func() does not exist"
     );
 }
+
+// Test 10: Head Metadata (per-page title, description, canonical, social)
+echo "\n--- Head Metadata ---\n";
+
+/**
+ * Render a page through the router and return the HTML output.
+ */
+function renderPage($page) {
+    $_GET['page'] = $page;
+    ob_start();
+    include __DIR__ . '/../index.php';
+    return ob_get_clean();
+}
+
+/**
+ * Return the first capture group for $pattern in $html, or null.
+ */
+function firstMatch($pattern, $html) {
+    return preg_match($pattern, $html, $m) ? $m[1] : null;
+}
+
+$homeHtml = renderPage('home');
+$galleryHtml = renderPage('gallery');
+
+// Per-page meta descriptions: present, unique, keyword-aware, sane length
+$homeDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $homeHtml);
+$galleryDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $galleryHtml);
+
+$validator->test(
+    'Home Meta Description',
+    !empty($homeDescription) && strlen($homeDescription) <= 160,
+    'Home page must render a meta description of 1-160 characters'
+);
+$validator->test(
+    'Gallery Meta Description',
+    !empty($galleryDescription) && strlen($galleryDescription) <= 160,
+    'Gallery page must render a meta description of 1-160 characters'
+);
+$validator->test(
+    'Meta Descriptions Are Unique',
+    $homeDescription !== $galleryDescription,
+    'Home and Gallery render identical meta descriptions'
+);
+$validator->test(
+    'Home Description Is Keyword-Aware',
+    $homeDescription !== null && stripos($homeDescription, 'Wilpattu') !== false && stripos($homeDescription, 'safari') !== false,
+    'Home description should mention Wilpattu and safari'
+);
+$validator->test(
+    'Gallery Description Is Keyword-Aware',
+    $galleryDescription !== null && stripos($galleryDescription, 'Wilpattu') !== false,
+    'Gallery description should mention Wilpattu'
+);
+
+// Canonical URLs: exactly one per page, matching the canonical slug map
+// (see docs/adr/0001-canonical-url-strategy.md)
+preg_match_all('/<link rel="canonical" href="([^"]*)"/', $homeHtml, $homeCanonicals);
+preg_match_all('/<link rel="canonical" href="([^"]*)"/', $galleryHtml, $galleryCanonicals);
+
+$validator->test(
+    'Home Canonical URL',
+    count($homeCanonicals[1]) === 1 && $homeCanonicals[1][0] === 'https://www.wilpattunature.lk/',
+    'Home must emit exactly one canonical link to https://www.wilpattunature.lk/ (found: ' . implode(', ', $homeCanonicals[1]) . ')'
+);
+$validator->test(
+    'Gallery Canonical URL',
+    count($galleryCanonicals[1]) === 1 && $galleryCanonicals[1][0] === 'https://www.wilpattunature.lk/gallery',
+    'Gallery must emit exactly one canonical link to https://www.wilpattunature.lk/gallery (found: ' . implode(', ', $galleryCanonicals[1]) . ')'
+);
+
+// Meta keywords tag is obsolete and must not be rendered
+$validator->test(
+    'Meta Keywords Removed',
+    stripos($homeHtml, 'name="keywords"') === false && stripos($galleryHtml, 'name="keywords"') === false,
+    'Meta keywords tag is still rendered'
+);
+
+// Open Graph fields are per-page (fall back to the page title/description)
+$homeOgTitle = firstMatch('/<meta property="og:title" content="([^"]*)"/', $homeHtml);
+$galleryOgTitle = firstMatch('/<meta property="og:title" content="([^"]*)"/', $galleryHtml);
+$homeOgDescription = firstMatch('/<meta property="og:description" content="([^"]*)"/', $homeHtml);
+$galleryOgDescription = firstMatch('/<meta property="og:description" content="([^"]*)"/', $galleryHtml);
+
+$validator->test(
+    'Open Graph Fields Present',
+    !empty($homeOgTitle) && !empty($galleryOgTitle) && !empty($homeOgDescription) && !empty($galleryOgDescription),
+    'Every page must render og:title and og:description'
+);
+$validator->test(
+    'Open Graph Fields Are Per-Page',
+    $homeOgTitle !== $galleryOgTitle && $homeOgDescription !== $galleryOgDescription,
+    'Home and Gallery render identical Open Graph fields'
+);
+
+// Lucide icon library must not block rendering
+$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/unpkg\.com\/lucide[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'Lucide Script Deferred',
+    $lucideTag !== null && strpos($lucideTag, 'defer') !== false,
+    'Lucide script tag is missing or loads without defer'
+);
+
+// Google Search Console verification placeholder (owner pastes token in config.php)
+$headerSource = file_get_contents(__DIR__ . '/../includes/header.php');
+$validator->test(
+    'GSC Token Constant Defined',
+    defined('GSC_VERIFICATION_TOKEN'),
+    'GSC_VERIFICATION_TOKEN is not defined in config.php'
+);
+$validator->test(
+    'GSC Placeholder Documented',
+    strpos($headerSource, 'google-site-verification') !== false,
+    'includes/header.php has no google-site-verification placeholder'
+);
+$validator->test(
+    'GSC Meta Hidden While Token Empty',
+    (!defined('GSC_VERIFICATION_TOKEN') || GSC_VERIFICATION_TOKEN === '')
+        && stripos($homeHtml, 'google-site-verification') === false
+        && stripos($galleryHtml, 'google-site-verification') === false,
+    'google-site-verification meta must not render while the token is empty'
+);
 
 // Summary
 echo "\n========================================\n";
