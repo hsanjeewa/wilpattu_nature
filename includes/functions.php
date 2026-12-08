@@ -21,9 +21,17 @@ function asset($path) {
 
 /**
  * Get image URL
+ *
+ * Serves the WebP version of an image when one exists on disk,
+ * falling back to the original file otherwise.
  */
 function image($path) {
-    return asset('images/' . ltrim($path, '/'));
+    $path = ltrim($path, '/');
+    $webp = preg_replace('/\.[^.]+$/', '.webp', $path);
+    if ($webp !== $path && is_file(__DIR__ . '/../assets/images/' . $webp)) {
+        return asset('images/' . $webp);
+    }
+    return asset('images/' . $path);
 }
 
 /**
