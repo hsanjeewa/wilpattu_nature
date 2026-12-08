@@ -234,6 +234,38 @@ if (is_dir($galleryDir)) {
     );
 }
 
+// Test 6b: Gallery WebP
+echo "\n--- Gallery WebP ---\n";
+try {
+    $db = Database::getInstance();
+    $webpMissing = [];
+    foreach ($db->getGalleryImages() as $galleryImage) {
+        $resolved = image('gallery/' . $galleryImage['filename']);
+        if (substr($resolved, -5) !== '.webp' || !file_exists(__DIR__ . '/../' . $resolved)) {
+            $webpMissing[] = $galleryImage['filename'];
+        }
+    }
+    $validator->test(
+        'Gallery images resolve to WebP',
+        count($webpMissing) === 0,
+        'Not resolved to an existing .webp: ' . implode(', ', $webpMissing)
+    );
+} catch (Exception $e) {
+    $validator->test('Gallery images resolve to WebP', false, $e->getMessage());
+}
+
+$validator->test(
+    'Image helper falls back when no WebP exists',
+    image('logo.png') === 'assets/images/logo.png',
+    'image(\'logo.png\') should return the original path when no .webp sibling exists'
+);
+
+$validator->test(
+    'Image helper passes WebP paths through unchanged',
+    image('hero/hero-elephant.webp') === 'assets/images/hero/hero-elephant.webp',
+    'image() should return .webp input unchanged'
+);
+
 // Test 7: File Permissions
 echo "\n--- File Permissions ---\n";
 $validator->test(
@@ -262,7 +294,8 @@ echo "\n--- Functions ---\n";
 $requiredFunctions = [
     'e', 'asset', 'image', 'formatPrice', 'csrfField', 
     'verifyCsrfToken', 'isValidEmail', 'getNavigation',
-    'getFeatures', 'getSafariInclusions', 'getSafariTimings'
+    'getFeatures', 'getSafariInclusions', 'getSafariTimings',
+    'canonicalUrl'
 ];
 
 foreach ($requiredFunctions as $func) {
@@ -270,6 +303,404 @@ foreach ($requiredFunctions as $func) {
         "Function: $func()",
         function_exists($func),
         "Function $func() does not exist"
+    );
+}
+
+// Test 10: Head Metadata (per-page title, description, canonical, social)
+echo "\n--- Head Metadata ---\n";
+
+// Public pages should not start a session until the booking form needs it.
+$validator->test(
+    'Session Not Started By Config',
+    session_status() === PHP_SESSION_NONE,
+    'config.php should not start a session globally'
+);
+
+/**
+ * Render a page through the router and return the HTML output.
+ */
+function renderPage($page) {
+    return renderPageWithStatus($page)[0];
+}
+
+/**
+ * Render a page and return its HTML plus the HTTP status code.
+ */
+function renderPageWithStatus($page) {
+    $repoRoot = realpath(__DIR__ . '/..');
+    $script = 'chdir(' . var_export($repoRoot, true) . '); $_GET["page"] = ' . var_export($page, true) . '; ob_start(); include "index.php"; $html = ob_get_clean(); echo json_encode(["status" => http_response_code(), "html" => base64_encode($html)]);';
+    $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script));
+    $data = json_decode($output ?: 'null', true) ?: [];
+    return [base64_decode($data['html'] ?? '') ?: '', $data['status'] ?? null];
+}
+
+/**
+ * Return the first capture group for $pattern in $html, or null.
+ */
+function firstMatch($pattern, $html) {
+    return preg_match($pattern, $html, $m) ? $m[1] : null;
+}
+
+$homeHtml = renderPage('home');
+$galleryHtml = renderPage('gallery');
+
+// Per-page meta descriptions: present, unique, keyword-aware, sane length
+$homeDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $homeHtml);
+$galleryDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $galleryHtml);
+
+$validator->test(
+    'Home Meta Description',
+    !empty($homeDescription) && strlen($homeDescription) <= 160,
+    'Home page must render a meta description of 1-160 characters'
+);
+$validator->test(
+    'Gallery Meta Description',
+    !empty($galleryDescription) && strlen($galleryDescription) <= 160,
+    'Gallery page must render a meta description of 1-160 characters'
+);
+$validator->test(
+    'Meta Descriptions Are Unique',
+    $homeDescription !== $galleryDescription,
+    'Home and Gallery render identical meta descriptions'
+);
+$validator->test(
+    'Home Description Is Keyword-Aware',
+    $homeDescription !== null && stripos($homeDescription, 'Wilpattu') !== false && stripos($homeDescription, 'safari') !== false,
+    'Home description should mention Wilpattu and safari'
+);
+$validator->test(
+    'Gallery Description Is Keyword-Aware',
+    $galleryDescription !== null && stripos($galleryDescription, 'Wilpattu') !== false,
+    'Gallery description should mention Wilpattu'
+);
+
+// Canonical URLs: exactly one per page, matching the canonical slug map
+// (see docs/adr/0001-canonical-url-strategy.md)
+preg_match_all('/<link rel="canonical" href="([^"]*)"/', $homeHtml, $homeCanonicals);
+preg_match_all('/<link rel="canonical" href="([^"]*)"/', $galleryHtml, $galleryCanonicals);
+
+$validator->test(
+    'Home Canonical URL',
+    count($homeCanonicals[1]) === 1 && $homeCanonicals[1][0] === 'https://www.wilpattunature.lk/',
+    'Home must emit exactly one canonical link to https://www.wilpattunature.lk/ (found: ' . implode(', ', $homeCanonicals[1]) . ')'
+);
+$validator->test(
+    'Gallery Canonical URL',
+    count($galleryCanonicals[1]) === 1 && $galleryCanonicals[1][0] === 'https://www.wilpattunature.lk/gallery',
+    'Gallery must emit exactly one canonical link to https://www.wilpattunature.lk/gallery (found: ' . implode(', ', $galleryCanonicals[1]) . ')'
+);
+
+// Meta keywords tag is obsolete and must not be rendered
+$validator->test(
+    'Meta Keywords Removed',
+    stripos($homeHtml, 'name="keywords"') === false && stripos($galleryHtml, 'name="keywords"') === false,
+    'Meta keywords tag is still rendered'
+);
+
+// Open Graph fields are per-page (fall back to the page title/description)
+$homeOgTitle = firstMatch('/<meta property="og:title" content="([^"]*)"/', $homeHtml);
+$galleryOgTitle = firstMatch('/<meta property="og:title" content="([^"]*)"/', $galleryHtml);
+$homeOgDescription = firstMatch('/<meta property="og:description" content="([^"]*)"/', $homeHtml);
+$galleryOgDescription = firstMatch('/<meta property="og:description" content="([^"]*)"/', $galleryHtml);
+
+$validator->test(
+    'Open Graph Fields Present',
+    !empty($homeOgTitle) && !empty($galleryOgTitle) && !empty($homeOgDescription) && !empty($galleryOgDescription),
+    'Every page must render og:title and og:description'
+);
+$validator->test(
+    'Open Graph Fields Are Per-Page',
+    $homeOgTitle !== $galleryOgTitle && $homeOgDescription !== $galleryOgDescription,
+    'Home and Gallery render identical Open Graph fields'
+);
+
+// Lucide icon library must not block rendering
+$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/unpkg\.com\/lucide[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'Lucide Script Deferred',
+    $lucideTag !== null && strpos($lucideTag, 'defer') !== false,
+    'Lucide script tag is missing or loads without defer'
+);
+
+// Google Search Console verification placeholder (owner pastes token in config.php)
+$headerSource = file_get_contents(__DIR__ . '/../includes/header.php');
+$validator->test(
+    'GSC Token Constant Defined',
+    defined('GSC_VERIFICATION_TOKEN'),
+    'GSC_VERIFICATION_TOKEN is not defined in config.php'
+);
+$validator->test(
+    'GSC Placeholder Documented',
+    strpos($headerSource, 'google-site-verification') !== false,
+    'includes/header.php has no google-site-verification placeholder'
+);
+$validator->test(
+    'GSC Meta Hidden While Token Empty',
+    (!defined('GSC_VERIFICATION_TOKEN') || GSC_VERIFICATION_TOKEN === '')
+        && stripos($homeHtml, 'google-site-verification') === false
+        && stripos($galleryHtml, 'google-site-verification') === false,
+    'google-site-verification meta must not render while the token is empty'
+);
+
+// Internal links should already use slug URLs.
+$validator->test(
+    'Rendered Pages Use Slug Links',
+    stripos($homeHtml, 'index.php?page=') === false && stripos($galleryHtml, 'index.php?page=') === false,
+    'Rendered pages still contain legacy query-string links'
+);
+
+// Share metadata should be complete and absolute.
+$homeOgImage = firstMatch('/<meta property="og:image" content="([^"]*)"/', $homeHtml);
+$galleryOgImage = firstMatch('/<meta property="og:image" content="([^"]*)"/', $galleryHtml);
+$homeOgUrl = firstMatch('/<meta property="og:url" content="([^"]*)"/', $homeHtml);
+$galleryOgUrl = firstMatch('/<meta property="og:url" content="([^"]*)"/', $galleryHtml);
+$homeOgSiteName = firstMatch('/<meta property="og:site_name" content="([^"]*)"/', $homeHtml);
+$homeOgLocale = firstMatch('/<meta property="og:locale" content="([^"]*)"/', $homeHtml);
+$homeOgImageWidth = firstMatch('/<meta property="og:image:width" content="([^"]*)"/', $homeHtml);
+$homeOgImageHeight = firstMatch('/<meta property="og:image:height" content="([^"]*)"/', $homeHtml);
+$homeOgImageAlt = firstMatch('/<meta property="og:image:alt" content="([^"]*)"/', $homeHtml);
+$twitterCard = firstMatch('/<meta name="twitter:card" content="([^"]*)"/', $homeHtml);
+$twitterImage = firstMatch('/<meta name="twitter:image" content="([^"]*)"/', $homeHtml);
+
+$validator->test(
+    'Open Graph Image Present',
+    !empty($homeOgImage) && !empty($galleryOgImage),
+    'Every page must render og:image'
+);
+$validator->test(
+    'Open Graph Image Is Absolute',
+    strpos($homeOgImage, 'https://www.wilpattunature.lk/') === 0 && strpos($galleryOgImage, 'https://www.wilpattunature.lk/') === 0,
+    'og:image must use absolute canonical-origin URLs'
+);
+$validator->test(
+    'Twitter Card Present',
+    $twitterCard === 'summary_large_image',
+    'twitter:card must be summary_large_image'
+);
+$validator->test(
+    'Open Graph URL Matches Canonical',
+    $homeOgUrl === 'https://www.wilpattunature.lk/' && $galleryOgUrl === 'https://www.wilpattunature.lk/gallery',
+    'og:url must match the canonical slug URLs'
+);
+$validator->test(
+    'Open Graph Site Data Present',
+    $homeOgSiteName === SITE_NAME && $homeOgLocale === 'en_US' && !empty($homeOgImageWidth) && !empty($homeOgImageHeight) && !empty($homeOgImageAlt),
+    'og:site_name, og:locale, and og:image size/alt tags must be present'
+);
+$validator->test(
+    'Twitter Image Present',
+    strpos($twitterImage, 'https://www.wilpattunature.lk/') === 0,
+    'twitter:image must use an absolute canonical-origin URL'
+);
+
+// 404 page should exist, return 404, and noindex itself.
+[$missingHtml, $missingStatus] = renderPageWithStatus('does-not-exist');
+$validator->test(
+    'Missing Route Returns 404',
+    $missingStatus === 404,
+    'Unknown routes must return HTTP 404'
+);
+$validator->test(
+    'Missing Route Renders 404 Content',
+    stripos($missingHtml, 'Page Not Found') !== false,
+    'Unknown routes must render the branded 404 page'
+);
+$validator->test(
+    '404 Page Is Noindex',
+    stripos($missingHtml, 'name="robots" content="noindex, nofollow"') !== false,
+    '404 page must noindex itself'
+);
+$validator->test(
+    '404 Page Omits Canonical',
+    stripos($missingHtml, 'rel="canonical"') === false,
+    '404 page must not emit a canonical link'
+);
+
+// robots.txt and sitemap.xml should be present and point at the canonical URLs.
+$robotsTxt = file_get_contents(__DIR__ . '/../robots.txt');
+$sitemapXml = file_get_contents(__DIR__ . '/../sitemap.xml');
+$validator->test(
+    'robots.txt Exists',
+    $robotsTxt !== false && stripos($robotsTxt, 'Sitemap: https://www.wilpattunature.lk/sitemap.xml') !== false,
+    'robots.txt must exist and reference the sitemap'
+);
+$validator->test(
+    'sitemap.xml Exists',
+    $sitemapXml !== false && stripos($sitemapXml, 'https://www.wilpattunature.lk/') !== false && stripos($sitemapXml, 'https://www.wilpattunature.lk/gallery') !== false,
+    'sitemap.xml must list the canonical Home and Gallery URLs'
+);
+
+// Deployment guardrails: redirects and access blocks should be codified in .htaccess.
+$htaccess = file_get_contents(__DIR__ . '/../.htaccess');
+$validator->test(
+    '.htaccess Has Canonical Redirects',
+    $htaccess !== false
+        && stripos($htaccess, 'www.wilpattunature.lk') !== false
+        && stripos($htaccess, 'RewriteRule ^gallery/?$ index.php?page=gallery') !== false,
+    '.htaccess must contain host canonicalization and gallery rewrite rules'
+);
+$testsHtaccess = file_get_contents(__DIR__ . '/.htaccess');
+$validator->test(
+    'tests/.htaccess Blocks Public Access',
+    $testsHtaccess !== false && stripos($testsHtaccess, 'Require all denied') !== false,
+    'tests/.htaccess must deny public access to the test helpers'
+);
+
+// Security / caching.
+$validator->test(
+    'Display Errors Disabled',
+    in_array(strtolower((string) ini_get('display_errors')), ['0', '', 'off', 'false'], true),
+    'display_errors must be off in production'
+);
+
+// Test 11: Structured Data (JSON-LD) - home page only
+// The home page must describe the business as a LocalBusiness and a
+// TouristAttraction (@graph, cross-referenced by @id). Self-serving
+// aggregateRating markup is deliberately forbidden (manual-penalty risk).
+echo "\n--- Structured Data (JSON-LD) ---\n";
+
+preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $homeHtml, $homeJsonLdBlocks);
+preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $galleryHtml, $galleryJsonLdBlocks);
+
+$validator->test(
+    'Home Renders One JSON-LD Block',
+    count($homeJsonLdBlocks[1]) === 1,
+    'Home page must render exactly one application/ld+json block (found: ' . count($homeJsonLdBlocks[1]) . ')'
+);
+$validator->test(
+    'Gallery Renders No JSON-LD Block',
+    count($galleryJsonLdBlocks[1]) === 0,
+    'Gallery page must not render JSON-LD structured data (found: ' . count($galleryJsonLdBlocks[1]) . ')'
+);
+
+$jsonLd = null;
+if (count($homeJsonLdBlocks[1]) === 1) {
+    $jsonLd = json_decode(trim($homeJsonLdBlocks[1][0]), true);
+}
+$validator->test(
+    'JSON-LD Block Parses',
+    is_array($jsonLd),
+    'Home JSON-LD block is missing or is not valid JSON'
+);
+
+if (is_array($jsonLd)) {
+    $validator->test(
+        'JSON-LD Context Is Schema.org',
+        ($jsonLd['@context'] ?? null) === 'https://schema.org',
+        'JSON-LD @context must be https://schema.org'
+    );
+
+    $nodesByType = [];
+    foreach ((array)($jsonLd['@graph'] ?? []) as $node) {
+        foreach ((array)($node['@type'] ?? []) as $type) {
+            $nodesByType[$type] = $node;
+        }
+    }
+    $business = $nodesByType['LocalBusiness'] ?? null;
+    $attraction = $nodesByType['TouristAttraction'] ?? null;
+
+    $validator->test(
+        '@graph Contains LocalBusiness Node',
+        is_array($business),
+        '@graph must contain a LocalBusiness node'
+    );
+    $validator->test(
+        '@graph Contains TouristAttraction Node',
+        is_array($attraction),
+        '@graph must contain a TouristAttraction node'
+    );
+
+    if (is_array($business)) {
+        $requiredKeys = ['@id', 'name', 'description', 'url', 'telephone', 'email', 'address',
+            'geo', 'openingHoursSpecification', 'priceRange', 'foundingDate', 'image', 'sameAs'];
+        $missingKeys = array_diff($requiredKeys, array_keys($business));
+        $validator->test(
+            'LocalBusiness Has Required Keys',
+            empty($missingKeys),
+            'LocalBusiness node is missing keys: ' . implode(', ', $missingKeys)
+        );
+
+        $validator->test(
+            'LocalBusiness URL Is Canonical Origin',
+            ($business['url'] ?? null) === 'https://www.wilpattunature.lk/',
+            'LocalBusiness url must be https://www.wilpattunature.lk/'
+        );
+        $validator->test(
+            'LocalBusiness Contact Matches Site',
+            ($business['telephone'] ?? null) === '+94711833590'
+                && ($business['email'] ?? null) === 'booking@wilpattunature.lk',
+            'LocalBusiness telephone/email must match the published contact details'
+        );
+        $validator->test(
+            'LocalBusiness Address Is PostalAddress',
+            ($business['address']['@type'] ?? null) === 'PostalAddress'
+                && stripos($business['address']['streetAddress'] ?? '', 'Wilpattu National Park') !== false
+                && ($business['address']['addressRegion'] ?? null) === 'North Western Province'
+                && ($business['address']['addressCountry'] ?? null) === 'LK',
+            'LocalBusiness address must be a PostalAddress for Wilpattu National Park, North Western Province, LK'
+        );
+        $validator->test(
+            'Geo Coordinates Are Hunuwilagama Entrance',
+            abs((float)($business['geo']['latitude'] ?? 0) - 8.30755) < 0.00001
+                && abs((float)($business['geo']['longitude'] ?? 0) - 80.14805) < 0.00001,
+            'geo must be the verified Hunuwilagama Entrance coordinates (8.30755, 80.14805)'
+        );
+
+        $hours = $business['openingHoursSpecification'] ?? [];
+        $validator->test(
+            'Opening Hours Daily 06:00-18:00',
+            ($hours['opens'] ?? null) === '06:00'
+                && ($hours['closes'] ?? null) === '18:00'
+                && count((array)($hours['dayOfWeek'] ?? [])) === 7,
+            'openingHoursSpecification must cover all 7 days, 06:00-18:00'
+        );
+        $validator->test(
+            'Price Range Covers Safari Packages',
+            ($business['priceRange'] ?? null) === '$55–$95',
+            'priceRange must be $55–$95 (the published Safari Package range)'
+        );
+        $validator->test(
+            'Founding Year Is 2018',
+            ($business['foundingDate'] ?? null) === '2018',
+            'foundingDate must be 2018 (the "7+ years" claim)'
+        );
+        $validator->test(
+            'Image Is Absolute Site URL',
+            in_array($business['image'] ?? null, [
+                'https://www.wilpattunature.lk/assets/images/og-image.jpg',
+                'https://www.wilpattunature.lk/assets/images/hero/hero-elephant.webp',
+            ], true),
+            'image must be an absolute canonical-origin URL to an existing site image'
+        );
+
+        $expectedSameAs = [
+            'https://www.facebook.com/share/1GUNBWJ8fD/',
+            'https://instagram.com/wilpattunature',
+            'https://twitter.com/wilpattunature',
+            'https://youtube.com/wilpattunature',
+            'https://www.tiktok.com/@wilpattuchamodsf',
+        ];
+        $sameAs = (array)($business['sameAs'] ?? []);
+        $validator->test(
+            'sameAs Lists All Five Social Profiles',
+            count(array_diff($expectedSameAs, $sameAs)) === 0 && count($sameAs) === 5,
+            'sameAs must list exactly the five social profiles (Facebook, Instagram, Twitter/X, YouTube, TikTok)'
+        );
+    }
+
+    if (is_array($business) && is_array($attraction)) {
+        $validator->test(
+            'Nodes Cross-Referenced By @id',
+            !empty($business['@id'])
+                && ($attraction['provider']['@id'] ?? null) === $business['@id'],
+            'TouristAttraction node must reference the LocalBusiness node by @id'
+        );
+    }
+
+    $validator->test(
+        'No aggregateRating Markup',
+        stripos($homeJsonLdBlocks[1][0] ?? '', 'aggregateRating') === false,
+        'aggregateRating must not be present (self-serving ratings violate structured-data guidelines)'
     );
 }
 

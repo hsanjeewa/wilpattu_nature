@@ -26,9 +26,8 @@ switch ($page) {
         break;
         
     default:
-        // 404 or redirect to home
         header('HTTP/1.0 404 Not Found');
-        include __DIR__ . '/pages/home.php';
+        include __DIR__ . '/pages/404.php';
         break;
 }
 ?>

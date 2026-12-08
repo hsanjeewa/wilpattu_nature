@@ -8,7 +8,7 @@ loadEnv(__DIR__ . '/.env');
 
 // Error reporting (disable in production)
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 
 // Database configuration
 define('DB_PATH', __DIR__ . '/database/wilpattu.db');
@@ -26,6 +26,16 @@ if (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) {
 }
 define('SITE_NAME', 'Wilpattu Nature');
 define('SITE_TAGLINE', 'Sri Lanka\'s Premier Wildlife Experience');
+
+// Canonical origin for <link rel="canonical">, Open Graph URLs and sitemaps.
+// Fixed by docs/adr/0001-canonical-url-strategy.md - never derive from HTTP_HOST.
+define('CANONICAL_ORIGIN', 'https://www.wilpattunature.lk');
+
+// Google Search Console verification token (HTML tag method).
+// OWNER: paste the token from https://search.google.com/search-console
+// (Settings -> Ownership verification -> HTML tag) between the quotes below.
+// Leave empty to render no verification meta tag.
+define('GSC_VERIFICATION_TOKEN', '');
 
 // Contact information
 define('PHONE_PRIMARY', '+94711833590');
@@ -54,13 +64,6 @@ define('TIKTOK_URL', 'https://www.tiktok.com/@wilpattuchamodsf');
 // Timezone
 date_default_timezone_set('Asia/Colombo');
 
-// Session start
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// CSRF Token generation
-if (!isset($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
+// Session is started lazily by csrfField()/verifyCsrfToken() so public pages
+// can remain cacheable until they actually need CSRF protection.
 ?>

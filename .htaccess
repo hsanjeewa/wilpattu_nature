@@ -3,6 +3,22 @@
 # Enable rewrite engine
 RewriteEngine On
 
+# Canonical host and scheme
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !^www\.wilpattunature\.lk$ [NC]
+RewriteRule ^ https://www.wilpattunature.lk%{REQUEST_URI} [R=301,L]
+
+# Legacy entry points
+RewriteCond %{THE_REQUEST} \s/+index\.php\s [NC,OR]
+RewriteCond %{THE_REQUEST} \s/+index\.php\?page=home(?:[&\s]|$) [NC]
+RewriteRule ^index\.php$ / [R=301,L,QSD]
+
+RewriteCond %{THE_REQUEST} \s/+index\.php\?page=gallery(?:[&\s]|$) [NC]
+RewriteRule ^index\.php$ /gallery [R=301,L,QSD]
+
+# Clean slugs to router
+RewriteRule ^gallery/?$ index.php?page=gallery [L,QSA]
+
 # Set base directory (uncomment and modify if in subdirectory)
 # RewriteBase /wilpattu-nature/
 
@@ -20,6 +36,11 @@ RewriteEngine On
 
 # Protect config file
 <FilesMatch "config\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+<FilesMatch "^test_updated_calendar\.php$">
     Order allow,deny
     Deny from all
 </FilesMatch>

@@ -55,18 +55,18 @@
         
         <!-- CTA Buttons -->
         <div class="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <a href="index.php?page=home#contact" class="btn-primary inline-flex items-center justify-center gap-2 bg-primary text-dark-brown font-semibold px-8 py-4 rounded-lg text-lg">
+            <a href="/#contact" class="btn-primary inline-flex items-center justify-center gap-2 bg-primary text-dark-brown font-semibold px-8 py-4 rounded-lg text-lg">
                 Book Your Safari
                 <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
-            <a href="index.php?page=home#safaris" class="btn-outline inline-flex items-center justify-center gap-2 border-2 border-primary text-primary font-semibold px-8 py-4 rounded-lg text-lg hover:bg-primary/10">
+            <a href="/#safaris" class="btn-outline inline-flex items-center justify-center gap-2 border-2 border-primary text-primary font-semibold px-8 py-4 rounded-lg text-lg hover:bg-primary/10">
                 View Packages
             </a>
         </div>
         
         <!-- Scroll Indicator -->
         <div class="animate-bounce">
-            <a href="index.php?page=home#about" class="inline-flex flex-col items-center text-white/60 hover:text-primary transition-colors">
+            <a href="/#about" class="inline-flex flex-col items-center text-white/60 hover:text-primary transition-colors">
                 <span class="text-xs uppercase tracking-widest mb-2">Scroll to Explore</span>
                 <i data-lucide="chevron-down" class="w-6 h-6"></i>
             </a>

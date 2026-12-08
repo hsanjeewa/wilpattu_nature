@@ -2,9 +2,15 @@
 /**
  * Gallery Page with Lightbox
  */
-$pageTitle = 'Wildlife Gallery | ' . SITE_NAME;
-
 require_once __DIR__ . '/../includes/functions.php';
+
+$pageTitle = 'Wildlife Gallery | ' . SITE_NAME;
+$pageDescription = 'Browse the Wilpattu Nature gallery: leopard, elephant, sloth bear and birdlife photos captured on Wilpattu National Park safaris in Sri Lanka.';
+$pageCanonical = '/gallery';
+$pageOgImage = file_exists(__DIR__ . '/../assets/images/og-image.jpg')
+    ? canonicalUrl('/assets/images/og-image.jpg')
+    : canonicalUrl('/assets/images/hero/hero-elephant.webp');
+$pageOgImageAlt = 'Wildlife photography from Wilpattu National Park';
 
 $db = Database::getInstance();
 $galleryImages = $db->getGalleryImages();
@@ -103,7 +109,7 @@ include __DIR__ . '/../includes/header.php';
         
         <!-- Back to Home -->
         <div class="text-center mt-12">
-            <a href="index.php" class="inline-flex items-center gap-2 text-dark-brown hover:text-primary font-medium transition-colors">
+            <a href="/" class="inline-flex items-center gap-2 text-dark-brown hover:text-primary font-medium transition-colors">
                 <i data-lucide="arrow-left" class="w-5 h-5"></i>
                 Back to Home
             </a>

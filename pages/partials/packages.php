@@ -75,7 +75,7 @@ $packages = $db->getPackages();
                                     <span class="text-gray-500 text-sm">/person</span>
                                 </div>
                             </div>
-                            <a href="index.php?page=home#contact" class="inline-flex items-center gap-2 bg-dark-green hover:bg-dark-green-light text-white font-medium px-5 py-2.5 rounded-lg transition-colors">
+                            <a href="/#contact" class="inline-flex items-center gap-2 bg-dark-green hover:bg-dark-green-light text-white font-medium px-5 py-2.5 rounded-lg transition-colors">
                                 Book Now
                                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
                             </a>

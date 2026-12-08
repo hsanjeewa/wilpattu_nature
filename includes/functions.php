@@ -21,9 +21,39 @@ function asset($path) {
 
 /**
  * Get image URL
+ *
+ * Serves the WebP version of an image when one exists on disk,
+ * falling back to the original file otherwise.
  */
 function image($path) {
-    return asset('images/' . ltrim($path, '/'));
+    $path = ltrim($path, '/');
+    $webp = preg_replace('/\.[^.]+$/', '.webp', $path);
+    if ($webp !== $path && is_file(__DIR__ . '/../assets/images/' . $webp)) {
+        return asset('images/' . $webp);
+    }
+    return asset('images/' . $path);
+}
+
+/**
+ * Build an absolute canonical URL for a site path
+ * (e.g. '/' -> https://www.wilpattunature.lk/, '/gallery' -> .../gallery)
+ */
+function canonicalUrl($path = '/') {
+    $path = '/' . ltrim($path, '/');
+    return CANONICAL_ORIGIN . ($path === '/' ? '/' : rtrim($path, '/'));
+}
+
+/**
+ * Ensure the session is started and the CSRF token exists.
+ */
+function ensureCsrfSession() {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    if (!isset($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
 }
 
 /**
@@ -37,6 +67,7 @@ function formatPrice($price) {
  * Generate CSRF token field
  */
 function csrfField() {
+    ensureCsrfSession();
     return '<input type="hidden" name="csrf_token" value="' . e($_SESSION['csrf_token']) . '">';
 }
 
@@ -44,6 +75,7 @@ function csrfField() {
  * Verify CSRF token
  */
 function verifyCsrfToken($token) {
+    ensureCsrfSession();
     return hash_equals($_SESSION['csrf_token'], $token);
 }
 
@@ -90,12 +122,12 @@ function isPage($page) {
  */
 function getNavigation() {
     return [
-        ['label' => 'Home', 'url' => 'index.php', 'page' => 'home'],
-        ['label' => 'About', 'url' => 'index.php?page=home#about', 'page' => 'about'],
-        ['label' => 'Safaris', 'url' => 'index.php?page=home#safaris', 'page' => 'safaris'],
-        ['label' => 'Photos', 'url' => 'index.php?page=home#gallery', 'page' => 'gallery'],
-        ['label' => 'Contact', 'url' => 'index.php?page=home#contact', 'page' => 'contact'],
-        ['label' => 'Gallery', 'url' => 'index.php?page=gallery', 'page' => 'gallery-page'],
+        ['label' => 'Home', 'url' => '/', 'page' => 'home'],
+        ['label' => 'About', 'url' => '/#about', 'page' => 'about'],
+        ['label' => 'Safaris', 'url' => '/#safaris', 'page' => 'safaris'],
+        ['label' => 'Photos', 'url' => '/#gallery', 'page' => 'gallery'],
+        ['label' => 'Contact', 'url' => '/#contact', 'page' => 'contact'],
+        ['label' => 'Gallery', 'url' => '/gallery', 'page' => 'gallery-page'],
     ];
 }
 
@@ -163,18 +195,18 @@ function getSafariTimings() {
 function getFooterLinks() {
     return [
         'quick' => [
-            ['label' => 'Home', 'url' => 'index.php'],
-            ['label' => 'About Us', 'url' => 'index.php?page=home#about'],
-            ['label' => 'Safari Packages', 'url' => 'index.php?page=home#safaris'],
-            ['label' => 'Gallery', 'url' => 'index.php?page=gallery'],
-            ['label' => 'Contact', 'url' => 'index.php?page=home#contact'],
+            ['label' => 'Home', 'url' => '/'],
+            ['label' => 'About Us', 'url' => '/#about'],
+            ['label' => 'Safari Packages', 'url' => '/#safaris'],
+            ['label' => 'Gallery', 'url' => '/gallery'],
+            ['label' => 'Contact', 'url' => '/#contact'],
         ],
         'safaris' => [
-            ['label' => 'Full Day Safari', 'url' => 'index.php?page=home#safaris'],
-            ['label' => 'Leopard Safari', 'url' => 'index.php?page=home#safaris'],
-            ['label' => 'Photography Safari', 'url' => 'index.php?page=home#safaris'],
-            ['label' => 'Overnight Stay', 'url' => 'index.php?page=home#safaris'],
-            ['label' => 'Private Tours', 'url' => 'index.php?page=home#safaris'],
+            ['label' => 'Full Day Safari', 'url' => '/#safaris'],
+            ['label' => 'Leopard Safari', 'url' => '/#safaris'],
+            ['label' => 'Photography Safari', 'url' => '/#safaris'],
+            ['label' => 'Overnight Stay', 'url' => '/#safaris'],
+            ['label' => 'Private Tours', 'url' => '/#safaris'],
          ]
      ];
  }
