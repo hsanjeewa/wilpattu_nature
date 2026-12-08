@@ -395,6 +395,157 @@ $validator->test(
     'google-site-verification meta must not render while the token is empty'
 );
 
+// Test 11: Structured Data (JSON-LD) - home page only
+// The home page must describe the business as a LocalBusiness and a
+// TouristAttraction (@graph, cross-referenced by @id). Self-serving
+// aggregateRating markup is deliberately forbidden (manual-penalty risk).
+echo "\n--- Structured Data (JSON-LD) ---\n";
+
+preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $homeHtml, $homeJsonLdBlocks);
+preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $galleryHtml, $galleryJsonLdBlocks);
+
+$validator->test(
+    'Home Renders One JSON-LD Block',
+    count($homeJsonLdBlocks[1]) === 1,
+    'Home page must render exactly one application/ld+json block (found: ' . count($homeJsonLdBlocks[1]) . ')'
+);
+$validator->test(
+    'Gallery Renders No JSON-LD Block',
+    count($galleryJsonLdBlocks[1]) === 0,
+    'Gallery page must not render JSON-LD structured data (found: ' . count($galleryJsonLdBlocks[1]) . ')'
+);
+
+$jsonLd = null;
+if (count($homeJsonLdBlocks[1]) === 1) {
+    $jsonLd = json_decode(trim($homeJsonLdBlocks[1][0]), true);
+}
+$validator->test(
+    'JSON-LD Block Parses',
+    is_array($jsonLd),
+    'Home JSON-LD block is missing or is not valid JSON'
+);
+
+if (is_array($jsonLd)) {
+    $validator->test(
+        'JSON-LD Context Is Schema.org',
+        ($jsonLd['@context'] ?? null) === 'https://schema.org',
+        'JSON-LD @context must be https://schema.org'
+    );
+
+    $nodesByType = [];
+    foreach ((array)($jsonLd['@graph'] ?? []) as $node) {
+        foreach ((array)($node['@type'] ?? []) as $type) {
+            $nodesByType[$type] = $node;
+        }
+    }
+    $business = $nodesByType['LocalBusiness'] ?? null;
+    $attraction = $nodesByType['TouristAttraction'] ?? null;
+
+    $validator->test(
+        '@graph Contains LocalBusiness Node',
+        is_array($business),
+        '@graph must contain a LocalBusiness node'
+    );
+    $validator->test(
+        '@graph Contains TouristAttraction Node',
+        is_array($attraction),
+        '@graph must contain a TouristAttraction node'
+    );
+
+    if (is_array($business)) {
+        $requiredKeys = ['@id', 'name', 'description', 'url', 'telephone', 'email', 'address',
+            'geo', 'openingHoursSpecification', 'priceRange', 'foundingDate', 'image', 'sameAs'];
+        $missingKeys = array_diff($requiredKeys, array_keys($business));
+        $validator->test(
+            'LocalBusiness Has Required Keys',
+            empty($missingKeys),
+            'LocalBusiness node is missing keys: ' . implode(', ', $missingKeys)
+        );
+
+        $validator->test(
+            'LocalBusiness URL Is Canonical Origin',
+            ($business['url'] ?? null) === 'https://www.wilpattunature.lk/',
+            'LocalBusiness url must be https://www.wilpattunature.lk/'
+        );
+        $validator->test(
+            'LocalBusiness Contact Matches Site',
+            ($business['telephone'] ?? null) === '+94711833590'
+                && ($business['email'] ?? null) === 'booking@wilpattunature.lk',
+            'LocalBusiness telephone/email must match the published contact details'
+        );
+        $validator->test(
+            'LocalBusiness Address Is PostalAddress',
+            ($business['address']['@type'] ?? null) === 'PostalAddress'
+                && stripos($business['address']['streetAddress'] ?? '', 'Wilpattu National Park') !== false
+                && ($business['address']['addressRegion'] ?? null) === 'North Western Province'
+                && ($business['address']['addressCountry'] ?? null) === 'LK',
+            'LocalBusiness address must be a PostalAddress for Wilpattu National Park, North Western Province, LK'
+        );
+        $validator->test(
+            'Geo Coordinates Are Hunuwilagama Entrance',
+            abs((float)($business['geo']['latitude'] ?? 0) - 8.30755) < 0.00001
+                && abs((float)($business['geo']['longitude'] ?? 0) - 80.14805) < 0.00001,
+            'geo must be the verified Hunuwilagama Entrance coordinates (8.30755, 80.14805)'
+        );
+
+        $hours = $business['openingHoursSpecification'] ?? [];
+        $validator->test(
+            'Opening Hours Daily 06:00-18:00',
+            ($hours['opens'] ?? null) === '06:00'
+                && ($hours['closes'] ?? null) === '18:00'
+                && count((array)($hours['dayOfWeek'] ?? [])) === 7,
+            'openingHoursSpecification must cover all 7 days, 06:00-18:00'
+        );
+        $validator->test(
+            'Price Range Covers Safari Packages',
+            ($business['priceRange'] ?? null) === '$55–$95',
+            'priceRange must be $55–$95 (the published Safari Package range)'
+        );
+        $validator->test(
+            'Founding Year Is 2018',
+            ($business['foundingDate'] ?? null) === '2018',
+            'foundingDate must be 2018 (the "7+ years" claim)'
+        );
+        $validator->test(
+            'Image Is Absolute Site URL',
+            in_array($business['image'] ?? null, [
+                'https://www.wilpattunature.lk/assets/images/og-image.jpg',
+                'https://www.wilpattunature.lk/assets/images/hero/hero-elephant.webp',
+            ], true),
+            'image must be an absolute canonical-origin URL to an existing site image'
+        );
+
+        $expectedSameAs = [
+            'https://www.facebook.com/share/1GUNBWJ8fD/',
+            'https://instagram.com/wilpattunature',
+            'https://twitter.com/wilpattunature',
+            'https://youtube.com/wilpattunature',
+            'https://www.tiktok.com/@wilpattuchamodsf',
+        ];
+        $sameAs = (array)($business['sameAs'] ?? []);
+        $validator->test(
+            'sameAs Lists All Five Social Profiles',
+            count(array_diff($expectedSameAs, $sameAs)) === 0 && count($sameAs) === 5,
+            'sameAs must list exactly the five social profiles (Facebook, Instagram, Twitter/X, YouTube, TikTok)'
+        );
+    }
+
+    if (is_array($business) && is_array($attraction)) {
+        $validator->test(
+            'Nodes Cross-Referenced By @id',
+            !empty($business['@id'])
+                && ($attraction['provider']['@id'] ?? null) === $business['@id'],
+            'TouristAttraction node must reference the LocalBusiness node by @id'
+        );
+    }
+
+    $validator->test(
+        'No aggregateRating Markup',
+        stripos($homeJsonLdBlocks[1][0] ?? '', 'aggregateRating') === false,
+        'aggregateRating must not be present (self-serving ratings violate structured-data guidelines)'
+    );
+}
+
 // Summary
 echo "\n========================================\n";
 echo "  Test Results Summary\n";
