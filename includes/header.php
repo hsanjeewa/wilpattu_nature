@@ -8,6 +8,7 @@ require_once __DIR__ . '/functions.php';
 //   $pageOgTitle       - optional og:title override
 //   $pageOgDescription - optional og:description override
 //   $pageOgType        - optional og:type override
+//   $pageJsonLd        - optional array of schema.org data, rendered as JSON-LD
 // Anything left unset falls back to the site-wide defaults below.
 $metaTitle = $pageTitle ?? SITE_NAME . ' | ' . SITE_TAGLINE;
 $metaDescription = $pageDescription ?? 'Experience Sri Lanka\'s largest national park with Wilpattu Nature. Expert-guided safaris with 90%+ leopard sighting rate. Book your adventure today!';
@@ -40,6 +41,11 @@ $ogType = $pageOgType ?? 'website';
     <meta property="og:description" content="<?php echo e($ogDescription); ?>">
     <meta property="og:type" content="<?php echo e($ogType); ?>">
     <meta property="og:url" content="<?php echo e($metaCanonical); ?>">
+    
+    <!-- Structured Data (JSON-LD; only when the page sets $pageJsonLd) -->
+    <?php if (!empty($pageJsonLd)): ?>
+    <script type="application/ld+json"><?php echo json_encode($pageJsonLd, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+    <?php endif; ?>
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="<?php echo asset('images/favicon.png'); ?>">
