@@ -3,6 +3,8 @@
  * Home Page - Assembles all sections
  */
 $pageTitle = SITE_NAME . ' | Sri Lanka\'s Premier Wildlife Experience';
+$pageDescription = 'Book a Wilpattu safari with expert naturalists. Half-day, full-day and night safaris in Sri Lanka\'s largest national park - 90%+ leopard sighting rate.';
+$pageCanonical = '/';
 
 include __DIR__ . '/../includes/header.php';
 ?>
