@@ -27,6 +27,15 @@ function image($path) {
 }
 
 /**
+ * Build an absolute canonical URL for a site path
+ * (e.g. '/' -> https://www.wilpattunature.lk/, '/gallery' -> .../gallery)
+ */
+function canonicalUrl($path = '/') {
+    $path = '/' . ltrim($path, '/');
+    return CANONICAL_ORIGIN . ($path === '/' ? '/' : rtrim($path, '/'));
+}
+
+/**
  * Format price
  */
 function formatPrice($price) {

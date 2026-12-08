@@ -1,21 +1,45 @@
 <?php
 require_once __DIR__ . '/functions.php';
+
+// Per-page head metadata. Pages set these variables before including this file:
+//   $pageTitle         - <title> text
+//   $pageDescription   - meta description (also the og:description fallback)
+//   $pageCanonical     - site path for the canonical URL, e.g. '/gallery'
+//   $pageOgTitle       - optional og:title override
+//   $pageOgDescription - optional og:description override
+//   $pageOgType        - optional og:type override
+// Anything left unset falls back to the site-wide defaults below.
+$metaTitle = $pageTitle ?? SITE_NAME . ' | ' . SITE_TAGLINE;
+$metaDescription = $pageDescription ?? 'Experience Sri Lanka\'s largest national park with Wilpattu Nature. Expert-guided safaris with 90%+ leopard sighting rate. Book your adventure today!';
+$metaCanonical = canonicalUrl($pageCanonical ?? '/');
+$ogTitle = $pageOgTitle ?? $metaTitle;
+$ogDescription = $pageOgDescription ?? $metaDescription;
+$ogType = $pageOgType ?? 'website';
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo e($pageTitle ?? SITE_NAME . ' | Sri Lanka\'s Premier Wildlife Experience'); ?></title>
+    <title><?php echo e($metaTitle); ?></title>
     
     <!-- Meta Tags -->
-    <meta name="description" content="Experience Sri Lanka's largest national park with Wilpattu Nature. Expert-guided safaris with 90%+ leopard sighting rate. Book your adventure today!">
-    <meta name="keywords" content="Wilpattu, Safari, Sri Lanka, Leopard, Wildlife, National Park">
+    <meta name="description" content="<?php echo e($metaDescription); ?>">
+    
+    <!-- Google Search Console verification: rendered only when a token is set.
+         Owner: paste the token into GSC_VERIFICATION_TOKEN in config.php (instructions there). -->
+    <?php if (defined('GSC_VERIFICATION_TOKEN') && GSC_VERIFICATION_TOKEN !== ''): ?>
+    <meta name="google-site-verification" content="<?php echo e(GSC_VERIFICATION_TOKEN); ?>">
+    <?php endif; ?>
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="<?php echo e($metaCanonical); ?>">
     
     <!-- Open Graph -->
-    <meta property="og:title" content="<?php echo e(SITE_NAME); ?> | Sri Lanka's Premier Wildlife Experience">
-    <meta property="og:description" content="Experience Sri Lanka's largest national park with expert-guided safaris.">
-    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?php echo e($ogTitle); ?>">
+    <meta property="og:description" content="<?php echo e($ogDescription); ?>">
+    <meta property="og:type" content="<?php echo e($ogType); ?>">
+    <meta property="og:url" content="<?php echo e($metaCanonical); ?>">
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="<?php echo asset('images/favicon.png'); ?>">
@@ -57,8 +81,8 @@ require_once __DIR__ . '/functions.php';
     <!-- AlpineJS -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Lucide Icons (deferred; createIcons() runs on DOMContentLoaded, after deferred scripts) -->
+    <script defer src="https://unpkg.com/lucide@latest"></script>
     
     <!-- Custom Styles -->
     <style>
