@@ -539,6 +539,12 @@ $validator->test(
         && stripos($htaccess, 'RewriteRule ^gallery/?$ index.php?page=gallery') !== false,
     '.htaccess must contain host canonicalization and gallery rewrite rules'
 );
+$validator->test(
+    '.htaccess Routes 404s To App',
+    $htaccess !== false
+        && stripos($htaccess, 'ErrorDocument 404 /index.php?page=404') !== false,
+    '.htaccess must route unknown paths to the branded noindex 404 page'
+);
 $testsHtaccess = file_get_contents(__DIR__ . '/.htaccess');
 $validator->test(
     'tests/.htaccess Blocks Public Access',

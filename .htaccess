@@ -19,6 +19,11 @@ RewriteRule ^index\.php$ /gallery [R=301,L,QSD]
 # Clean slugs to router
 RewriteRule ^gallery/?$ index.php?page=gallery [L,QSA]
 
+# Branded 404: unknown paths never match a rewrite above, so route them to the
+# app's 404 page (which emits noindex, nofollow) instead of the server's
+# default error page.
+ErrorDocument 404 /index.php?page=404
+
 # Set base directory (uncomment and modify if in subdirectory)
 # RewriteBase /wilpattu-nature/
 
