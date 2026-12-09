@@ -56,6 +56,7 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
          preload reuses that same resolved URL. -->
     <?php if (isPage('home') && !empty($heroImageSrc)): ?>
     <link rel="preload" as="image" href="<?php echo e($heroImageSrc); ?>">
+    <script defer src="/assets/js/booking-submit.js"></script>
     <?php endif; ?>
     
     <!-- Open Graph -->
