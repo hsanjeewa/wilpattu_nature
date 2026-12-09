@@ -266,6 +266,28 @@ $validator->test(
     'image() should return .webp input unchanged'
 );
 
+// Test 6d: Hero preload stays aligned with the hero image source path.
+echo "\n--- Hero Preload Alignment ---\n";
+$homeSource = file_get_contents(__DIR__ . '/../pages/home.php');
+$headerSource = file_get_contents(__DIR__ . '/../includes/header.php');
+$heroSource = file_get_contents(__DIR__ . '/../pages/partials/hero.php');
+
+$validator->test(
+    'Home Assembles Hero Image Once',
+    substr_count($homeSource, "image('hero/hero-elephant.webp')") === 1,
+    'pages/home.php should resolve the hero image exactly once and share it with the head preload and hero render'
+);
+$validator->test(
+    'Header Reuses Shared Hero Image Source',
+    strpos($headerSource, '$heroImageSrc') !== false && strpos($headerSource, "image('hero/hero-elephant.webp')") === false,
+    'includes/header.php should reuse the shared hero image variable instead of resolving the image itself'
+);
+$validator->test(
+    'Hero Partial Reuses Shared Hero Image Source',
+    strpos($heroSource, '$heroImageSrc') !== false && strpos($heroSource, "image('hero/hero-elephant.webp')") === false,
+    'pages/partials/hero.php should reuse the shared hero image variable instead of resolving the image itself'
+);
+
 // Test 6c: Right-sized assets (ticket #15)
 echo "\n--- Right-sized Assets ---\n";
 $logoPath = __DIR__ . '/../assets/images/logo.png';
@@ -387,6 +409,23 @@ function firstMatch($pattern, $html) {
 
 $homeHtml = renderPage('home');
 $galleryHtml = renderPage('gallery');
+
+$homeHeroPreloadHref = firstMatch('/<link rel="preload" as="image" href="([^"]*)"/', $homeHtml);
+$homeHeroImageSrc = firstMatch('/<img src="([^"]*)"[^>]*fetchpriority="high"/', $homeHtml);
+$galleryHeroPreloadHref = firstMatch('/<link rel="preload" as="image" href="([^"]*)"/', $galleryHtml);
+
+$validator->test(
+    'Home Hero Preload Matches Hero Image',
+    $homeHeroPreloadHref !== null
+        && $homeHeroImageSrc !== null
+        && $homeHeroPreloadHref === $homeHeroImageSrc,
+    'Home preload href and hero image src must resolve to the same URL'
+);
+$validator->test(
+    'Gallery Omits Hero Preload',
+    $galleryHeroPreloadHref === null,
+    'Gallery page must not preload the home hero image'
+);
 
 // Per-page meta descriptions: present, unique, keyword-aware, sane length
 $homeDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $homeHtml);

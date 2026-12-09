@@ -2,7 +2,6 @@
 /**
  * Hero Section
  */
-$heroImageSrc = image('hero/hero-elephant.webp');
 ?>
 <section id="home" class="relative min-h-screen flex items-center justify-center overflow-hidden">
     <!-- Background Image -->
