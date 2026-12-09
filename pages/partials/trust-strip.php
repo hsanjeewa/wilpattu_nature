@@ -3,9 +3,9 @@
  * Trust / proof strip
  */
 ?>
-<section class="py-12 bg-cream-dark">
+<section class="py-20 md:py-28 bg-cream-dark">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-3xl mx-auto mb-8">
+        <div class="text-center max-w-3xl mx-auto mb-12 md:mb-16">
             <span class="text-orange-accent text-sm font-semibold uppercase tracking-widest mb-3 block">Why Book With Us</span>
             <h2 class="font-playfair text-3xl md:text-4xl font-bold text-dark-brown mb-3">
                 Real safari proof, not stock
