@@ -91,8 +91,9 @@ $packages = $db->getPackages();
                     <!-- Name & Email Row -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Full Name</label>
+                            <label for="booking-name" class="block text-gray-700 text-sm font-medium mb-2">Full Name</label>
                             <input type="text" 
+                                   id="booking-name"
                                    x-model="form.name" 
                                    @blur="validateField('name')"
                                    class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
@@ -101,8 +102,9 @@ $packages = $db->getPackages();
                             <p x-show="errors.name" x-text="errors.name" class="text-red-500 text-xs mt-1" x-cloak></p>
                         </div>
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Email Address</label>
+                            <label for="booking-email" class="block text-gray-700 text-sm font-medium mb-2">Email Address</label>
                             <input type="email" 
+                                   id="booking-email"
                                    x-model="form.email" 
                                    @blur="validateField('email')"
                                    class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
@@ -115,8 +117,9 @@ $packages = $db->getPackages();
                     <!-- Date & Guests Row -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Preferred Date</label>
+                            <label for="booking-date" class="block text-gray-700 text-sm font-medium mb-2">Preferred Date</label>
                             <input type="date" 
+                                   id="booking-date"
                                    x-model="form.date" 
                                    @blur="validateField('date')"
                                    class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
@@ -124,8 +127,9 @@ $packages = $db->getPackages();
                             <p x-show="errors.date" x-text="errors.date" class="text-red-500 text-xs mt-1" x-cloak></p>
                         </div>
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Number of Guests</label>
+                            <label for="booking-guests" class="block text-gray-700 text-sm font-medium mb-2">Number of Guests</label>
                             <input type="number" 
+                                   id="booking-guests"
                                    x-model="form.guests" 
                                    min="1" 
                                    max="20"
@@ -136,8 +140,9 @@ $packages = $db->getPackages();
                     
                     <!-- Package Selection -->
                     <div>
-                        <label class="block text-gray-700 text-sm font-medium mb-2">Select Package (Optional)</label>
-                        <select x-model="form.package_id" 
+                        <label for="booking-package" class="block text-gray-700 text-sm font-medium mb-2">Select Package (Optional)</label>
+                        <select id="booking-package" 
+                                x-model="form.package_id" 
                                 class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white">
                             <option value="">Choose a package...</option>
                             <?php foreach ($packages as $package): ?>
@@ -148,8 +153,9 @@ $packages = $db->getPackages();
                     
                     <!-- Message -->
                     <div>
-                        <label class="block text-gray-700 text-sm font-medium mb-2">Message (Optional)</label>
-                        <textarea x-model="form.message" 
+                        <label for="booking-message" class="block text-gray-700 text-sm font-medium mb-2">Message (Optional)</label>
+                        <textarea id="booking-message" 
+                                  x-model="form.message" 
                                   rows="4"
                                   class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none"
                                   placeholder="Tell us about your safari preferences..."></textarea>

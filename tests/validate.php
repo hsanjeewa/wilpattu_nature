@@ -266,6 +266,50 @@ $validator->test(
     'image() should return .webp input unchanged'
 );
 
+// Test 6c: Right-sized assets (ticket #15)
+echo "\n--- Right-sized Assets ---\n";
+$logoPath = __DIR__ . '/../assets/images/logo.png';
+if (file_exists($logoPath)) {
+    $logoInfo = getimagesize($logoPath);
+    $validator->test(
+        'Logo dimensions (longest edge <= 256px)',
+        max($logoInfo[0], $logoInfo[1]) <= 256,
+        "logo.png is {$logoInfo[0]}x{$logoInfo[1]}; longest edge must be <= 256px"
+    );
+    $logoBytes = filesize($logoPath);
+    $validator->test(
+        'Logo file size (<= 20KB)',
+        $logoBytes <= 20 * 1024,
+        'logo.png is ' . round($logoBytes / 1024, 1) . 'KB; must be <= 20KB'
+    );
+}
+
+$packageWebps = [
+    'assets/images/packages/package-half-day.webp',
+    'assets/images/packages/package-full-day.webp',
+    'assets/images/packages/package-extended.webp',
+    'assets/images/packages/package-night.webp',
+    'assets/images/packages/package-ruins.webp'
+];
+foreach ($packageWebps as $packageWebp) {
+    $packagePath = __DIR__ . '/../' . $packageWebp;
+    if (!file_exists($packagePath)) {
+        continue; // existence already covered by the Image tests above
+    }
+    $packageInfo = getimagesize($packagePath);
+    $validator->test(
+        "Package image width <= 800px: " . basename($packageWebp),
+        $packageInfo[0] <= 800,
+        basename($packageWebp) . " is {$packageInfo[0]}px wide; must be <= 800px"
+    );
+    $packageBytes = filesize($packagePath);
+    $validator->test(
+        "Package image size <= 150KB: " . basename($packageWebp),
+        $packageBytes <= 150 * 1024,
+        basename($packageWebp) . ' is ' . round($packageBytes / 1024, 1) . 'KB; must be <= 150KB'
+    );
+}
+
 // Test 7: File Permissions
 echo "\n--- File Permissions ---\n";
 $validator->test(
@@ -414,12 +458,45 @@ $validator->test(
     'Home and Gallery render identical Open Graph fields'
 );
 
-// Lucide icon library must not block rendering
-$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/unpkg\.com\/lucide[^"]*"[^>]*>)/', $homeHtml);
+// Third-party scripts are pinned to exact versions on cdn.jsdelivr.net (ticket #16)
+$scriptSrcsPattern = '/<script[^>]*src="([^"]*)"/';
+preg_match_all($scriptSrcsPattern, $homeHtml, $homeScripts);
+preg_match_all($scriptSrcsPattern, $galleryHtml, $galleryScripts);
+$allScriptSrcs = array_merge($homeScripts[1], $galleryScripts[1]);
+
 $validator->test(
-    'Lucide Script Deferred',
-    $lucideTag !== null && strpos($lucideTag, 'defer') !== false,
-    'Lucide script tag is missing or loads without defer'
+    'No Floating Script Versions',
+    count(array_filter($allScriptSrcs, function ($src) {
+        return stripos($src, 'latest') !== false || stripos($src, 'unpkg.com') !== false;
+    })) === 0,
+    'A script URL still contains "latest" or "unpkg.com" (found: ' . implode(', ', array_filter($allScriptSrcs, function ($src) {
+        return stripos($src, 'latest') !== false || stripos($src, 'unpkg.com') !== false;
+    })) . ')'
+);
+
+$alpineTag = firstMatch('/(<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/alpinejs@[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'AlpineJS Pinned To Exact Version',
+    $alpineTag !== null
+        && preg_match('/^https:\/\/cdn\.jsdelivr\.net\/npm\/alpinejs@3\.17\.6\/dist\/cdn\.min\.js$/', firstMatch('/src="([^"]*)"/', $alpineTag)) === 1
+        && strpos($alpineTag, 'defer') !== false,
+    'AlpineJS must load deferred from https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js (found: ' . ($alpineTag ?: 'none') . ')'
+);
+
+$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/lucide@[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'Lucide Pinned To Exact Version',
+    $lucideTag !== null
+        && preg_match('/^https:\/\/cdn\.jsdelivr\.net\/npm\/lucide@1\.89\.0\/dist\/umd\/lucide\.min\.js$/', firstMatch('/src="([^"]*)"/', $lucideTag)) === 1
+        && strpos($lucideTag, 'defer') !== false,
+    'Lucide must load deferred from https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js (found: ' . ($lucideTag ?: 'none') . ')'
+);
+
+$validator->test(
+    'Lucide Icons Still Rendered',
+    preg_match_all('/data-lucide="([^"]*)"/', $homeHtml, $homeIcons) > 0
+        && preg_match_all('/data-lucide="([^"]*)"/', $galleryHtml, $galleryIcons) > 0,
+    'data-lucide icon placeholders must still render on home and gallery pages'
 );
 
 // Google Search Console verification placeholder (owner pastes token in config.php)
@@ -530,6 +607,57 @@ $validator->test(
     'sitemap.xml must list the canonical Home and Gallery URLs'
 );
 
+// llms.txt should be served at the site root as a static file, following the
+// llmstxt.org convention (H1, blockquote summary, H2 sections), so AI
+// assistants can accurately describe and quote the site's offerings.
+$llmsTxt = file_exists(__DIR__ . '/../llms.txt') ? file_get_contents(__DIR__ . '/../llms.txt') : false;
+$validator->test(
+    'llms.txt Exists',
+    $llmsTxt !== false,
+    'llms.txt must exist at the site root (static file, robots.txt precedent)'
+);
+$validator->test(
+    'llms.txt Starts With H1',
+    $llmsTxt !== false && preg_match('/^\s*#\s+\S/', $llmsTxt) === 1,
+    'llms.txt must begin with an H1 site name'
+);
+$validator->test(
+    'llms.txt Has Blockquote Summary',
+    $llmsTxt !== false && preg_match('/^>\s+\S/m', $llmsTxt) === 1,
+    'llms.txt must contain a blockquote summary of the operator'
+);
+
+$llmsMissingPackages = [];
+foreach (($packages ?? []) as $package) {
+    if (stripos($llmsTxt, $package['name']) === false
+        || stripos($llmsTxt, $package['duration']) === false
+        || stripos($llmsTxt, formatPrice($package['price'])) === false) {
+        $llmsMissingPackages[] = $package['name'];
+    }
+}
+$validator->test(
+    'llms.txt Lists Every Package',
+    $llmsTxt !== false && count($llmsMissingPackages) === 0,
+    'llms.txt must list every Safari Package by name with duration and per-person price; missing: ' . implode(', ', $llmsMissingPackages)
+);
+$validator->test(
+    'llms.txt Lists Both Canonical Pages',
+    $llmsTxt !== false
+        && strpos($llmsTxt, 'https://www.wilpattunature.lk/') !== false
+        && strpos($llmsTxt, 'https://www.wilpattunature.lk/gallery') !== false,
+    'llms.txt must link both canonical page URLs (home and gallery)'
+);
+$validator->test(
+    'llms.txt Lists Booking Channels',
+    $llmsTxt !== false
+        && stripos($llmsTxt, PHONE_PRIMARY) !== false
+        && stripos($llmsTxt, EMAIL_PRIMARY) !== false
+        && stripos($llmsTxt, 'wa.me/94711833590') !== false
+        && stripos($llmsTxt, 'Hunuwilagama') !== false
+        && stripos($llmsTxt, 'Eluwankulama') !== false,
+    'llms.txt must include phone, email, WhatsApp link, and both Entrances'
+);
+
 // Deployment guardrails: redirects and access blocks should be codified in .htaccess.
 $htaccess = file_get_contents(__DIR__ . '/../.htaccess');
 $validator->test(
@@ -618,7 +746,55 @@ $validator->test(
         . '; dimensions not matching intrinsic size: ' . implode(', ', $imagesWithWrongDims)
 );
 
-// Test 11: Structured Data (JSON-LD) - home page only
+// Test 12a: Form Accessibility - every control in the contact section has an
+// associated label (for/id pair or aria-label), so screen readers and PSI
+// label/select-name audits pass.
+echo "\n--- Form Accessibility ---\n";
+
+preg_match('/<section id="contact".*?<\/section>/s', $homeHtml, $contactSection);
+$contactHtml = $contactSection[0] ?? '';
+
+$unlabelledControls = [];
+if ($contactHtml !== '') {
+    preg_match_all('/<(input|select|textarea)\b[^>]*>/i', $contactHtml, $controlMatches, PREG_SET_ORDER);
+    $labelFors = [];
+    preg_match_all('/<label\b[^>]*\bfor="([^"]*)"/i', $contactHtml, $forMatches);
+    foreach ($forMatches[1] as $forValue) {
+        $labelFors[] = $forValue;
+    }
+
+    foreach ($controlMatches as $controlMatch) {
+        $tag = $controlMatch[0];
+        $tagName = strtolower($controlMatch[1]);
+
+        // Hidden inputs (e.g. the CSRF token) are not user-facing controls.
+        if ($tagName === 'input' && preg_match('/\btype="hidden"/i', $tag)) {
+            continue;
+        }
+        // Submit buttons are named by their visible text.
+        if ($tagName === 'input' && preg_match('/\btype="submit"/i', $tag)) {
+            continue;
+        }
+
+        $hasAriaLabel = preg_match('/\baria-label="[^"]+"/i', $tag) === 1;
+        $id = preg_match('/\bid="([^"]*)"/', $tag, $idMatch) ? $idMatch[1] : null;
+        $hasLabelForId = $id !== null && in_array($id, $labelFors, true);
+
+        if (!$hasAriaLabel && !$hasLabelForId) {
+            $unlabelledControls[] = "<$tagName>" . ($id !== null ? " (id: $id)" : ' (no id)');
+        }
+    }
+} else {
+    $unlabelledControls[] = 'contact section not found in rendered home page';
+}
+
+$validator->test(
+    'Booking Form Controls Have Associated Labels',
+    empty($unlabelledControls),
+    'Controls without a label: ' . implode('; ', $unlabelledControls)
+);
+
+// Test 12: Structured Data (JSON-LD) - home page only
 // The home page must describe the business as a LocalBusiness and a
 // TouristAttraction (@graph, cross-referenced by @id). Self-serving
 // aggregateRating markup is deliberately forbidden (manual-penalty risk).

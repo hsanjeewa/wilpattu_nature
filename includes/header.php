@@ -119,11 +119,11 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
         }
     </script>
     
-    <!-- AlpineJS -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- AlpineJS (pinned; ticket #16) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"></script>
     
-    <!-- Lucide Icons (deferred; createIcons() runs on DOMContentLoaded, after deferred scripts) -->
-    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <!-- Lucide Icons (pinned + deferred; createIcons() runs on DOMContentLoaded, after deferred scripts; ticket #16) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     
     <!-- Custom Styles -->
     <style>
