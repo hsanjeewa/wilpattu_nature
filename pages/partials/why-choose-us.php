@@ -14,7 +14,7 @@ $features = getFeatures();
                 The Premier Safari Experience
             </h2>
             <p class="text-gray-600 text-lg leading-relaxed">
-                Wilpattu National Park is Sri Lanka's largest and one of the world's best destinations for leopard sightings. With fewer crowds than other parks, enjoy a peaceful, intimate encounter with nature's most magnificent creatures.
+                Wilpattu National Park is Sri Lanka's largest and one of the world's best destinations for leopard sightings. Every wildlife photo on this site comes from our real Wilpattu safari trips, so you can see the actual experience before you book.
             </p>
         </div>
         

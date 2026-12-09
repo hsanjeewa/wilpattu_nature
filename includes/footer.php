@@ -115,12 +115,12 @@ $footerLinks = getFooterLinks();
     </footer>
     
     <!-- WhatsApp Floating Button -->
-            <a href="https://wa.me/<?php echo preg_replace('/[^0-9]/', '', WHATSAPP_NUMBER); ?>?text=Hello! I'm interested in booking a safari at Wilpattu Nature."
-       target="_blank"
-       aria-label="Chat with us on WhatsApp"
-       class="fixed bottom-6 right-6 z-50 group"
-       x-data="{ showTooltip: false }"
-       @mouseenter="showTooltip = true"
+            <a href="<?php echo whatsappUrl('Hello! I\'m interested in booking a Wilpattu safari. Please share details.'); ?>"
+        target="_blank"
+        aria-label="Chat with us on WhatsApp"
+        class="fixed bottom-6 right-6 z-50 group hidden md:block"
+        x-data="{ showTooltip: false }"
+        @mouseenter="showTooltip = true"
        @mouseleave="showTooltip = false">
         
         <!-- Tooltip -->
@@ -139,6 +139,20 @@ $footerLinks = getFooterLinks();
             </svg>
         </div>
     </a>
+
+    <!-- Mobile sticky CTA -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 md:hidden p-4">
+        <div class="flex gap-3 rounded-2xl bg-dark-brown/95 backdrop-blur-sm border border-white/10 p-3 shadow-lg">
+            <a href="<?php echo whatsappUrl('Hi, I want to book a Wilpattu safari.'); ?>" target="_blank" rel="noopener" aria-label="Book a Wilpattu safari on WhatsApp" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-dark-brown font-semibold">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                WhatsApp
+            </a>
+            <a href="tel:<?php echo preg_replace('/[^0-9]/', '', WHATSAPP_NUMBER); ?>" class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-white/90 font-semibold">
+                <i data-lucide="phone" class="w-5 h-5"></i>
+                Call
+            </a>
+        </div>
+    </div>
     
     <!-- Initialize Lucide Icons -->
     <script>

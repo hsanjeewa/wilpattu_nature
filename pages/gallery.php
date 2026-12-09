@@ -4,8 +4,8 @@
  */
 require_once __DIR__ . '/../includes/functions.php';
 
-$pageTitle = 'Wildlife Gallery | ' . SITE_NAME;
-$pageDescription = 'Browse the Wilpattu Nature gallery: leopard, elephant, sloth bear and birdlife photos captured on Wilpattu National Park safaris in Sri Lanka.';
+$pageTitle = 'Wilpattu Safari Gallery | ' . SITE_NAME;
+$pageDescription = 'Browse the Wilpattu safari gallery: leopard, elephant, sloth bear and birdlife photos captured on real Wilpattu National Park safaris in Sri Lanka.';
 $pageCanonical = '/gallery';
 $pageOgImage = file_exists(__DIR__ . '/../assets/images/og-image.jpg')
     ? canonicalUrl('/assets/images/og-image.jpg')
@@ -26,10 +26,10 @@ include __DIR__ . '/../includes/header.php';
         <div class="text-center max-w-3xl mx-auto mb-16">
             <span class="text-orange-accent text-sm font-semibold uppercase tracking-widest mb-4 block">Our Collection</span>
             <h1 class="font-playfair text-4xl md:text-5xl lg:text-6xl font-bold text-dark-brown mb-6">
-                Wildlife Gallery
+                Wilpattu Safari Gallery
             </h1>
             <p class="text-gray-600 text-lg leading-relaxed">
-                Explore breathtaking moments captured in the heart of Sri Lanka's wilderness. Double-click any image to view in full screen.
+                Explore breathtaking moments captured on our real Wilpattu safari trips. Double-click any image to view in full screen.
             </p>
         </div>
         

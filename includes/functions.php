@@ -20,6 +20,13 @@ function asset($path) {
 }
 
 /**
+ * Get WhatsApp chat URL
+ */
+function whatsappUrl($message = 'Hello! I\'m interested in booking a safari at Wilpattu Nature.') {
+    return 'https://wa.me/' . preg_replace('/[^0-9]/', '', WHATSAPP_NUMBER) . '?text=' . rawurlencode($message);
+}
+
+/**
  * Get image URL
  *
  * Serves the WebP version of an image when one exists on disk,

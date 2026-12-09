@@ -4,8 +4,8 @@
  */
 require_once __DIR__ . '/../includes/functions.php';
 
-$pageTitle = SITE_NAME . ' | Sri Lanka\'s Premier Wildlife Experience';
-$pageDescription = 'Book a Wilpattu safari with expert naturalists. Half-day, full-day and night safaris in Sri Lanka\'s largest national park - 90%+ leopard sighting rate.';
+$pageTitle = 'Wilpattu Safari Tours | ' . SITE_NAME . ' Sri Lanka';
+$pageDescription = 'Book a Wilpattu safari with expert naturalists. Half-day, full-day and night jeep safaris in Sri Lanka\'s largest national park.';
 $pageCanonical = '/';
 $heroImageSrc = image('hero/hero-elephant.webp');
 $pageOgImage = file_exists(__DIR__ . '/../assets/images/og-image.jpg')
@@ -37,6 +37,7 @@ $pageJsonLd = [
             '@id' => canonicalUrl('/') . '#business',
             'name' => SITE_NAME,
             'description' => 'Wilpattu Nature is a safari operator at Wilpattu National Park, Sri Lanka, offering expert-guided half-day, full-day and night Safari Packages with a 90%+ leopard sighting rate.',
+            'keywords' => ['Wilpattu safari', 'Wilpattu jeep safari', 'Wilpattu National Park safari'],
             'url' => canonicalUrl('/'),
             'telephone' => PHONE_PRIMARY,
             'email' => EMAIL_PRIMARY,
@@ -57,7 +58,7 @@ $pageJsonLd = [
             '@type' => 'TouristAttraction',
             '@id' => canonicalUrl('/') . '#attraction',
             'name' => SITE_NAME,
-            'description' => 'Expert-guided wildlife safaris in Wilpattu National Park, Sri Lanka\'s largest national park, departing from the Hunuwilagama Entrance.',
+            'description' => 'Expert-guided Wilpattu safari tours in Sri Lanka\'s largest national park, departing from the Hunuwilagama Entrance.',
             'url' => canonicalUrl('/'),
             'address' => $jsonLdAddress,
             'geo' => $jsonLdGeo,
@@ -72,6 +73,9 @@ include __DIR__ . '/../includes/header.php';
 
 <!-- Hero Section -->
 <?php include __DIR__ . '/partials/hero.php'; ?>
+
+<!-- Trust / Proof Strip -->
+<?php include __DIR__ . '/partials/trust-strip.php'; ?>
 
 <!-- Why Choose Us Section -->
 <?php include __DIR__ . '/partials/why-choose-us.php'; ?>

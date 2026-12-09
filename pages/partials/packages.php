@@ -15,7 +15,7 @@ $packages = $db->getPackages();
                 Choose Your Adventure
             </h2>
             <p class="text-gray-600 text-lg leading-relaxed">
-                From day trips to overnight stays inside the park, we have the perfect safari experience waiting for you.
+                From Wilpattu jeep safari day trips to overnight stays inside the park, we have the perfect safari experience waiting for you.
             </p>
         </div>
         
@@ -78,8 +78,8 @@ $packages = $db->getPackages();
                                     <span class="text-gray-600 text-sm">/person</span>
                                 </div>
                             </div>
-                            <a href="/#contact" class="inline-flex items-center gap-2 bg-dark-green hover:bg-dark-green-light text-white font-medium px-5 py-2.5 rounded-lg transition-colors">
-                                Book Now
+                            <a href="<?php echo whatsappUrl('Hi, I\'m interested in a ' . $package['name'] . ' at Wilpattu Nature. Please send details.'); ?>" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-dark-green hover:bg-dark-green-light text-white font-medium px-5 py-2.5 rounded-lg transition-colors">
+                                Book on WhatsApp
                                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
                             </a>
                         </div>

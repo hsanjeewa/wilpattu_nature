@@ -21,7 +21,7 @@
         <!-- Badge -->
         <div class="inline-flex items-center gap-2 bg-dark-green/60 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-8">
             <i data-lucide="map-pin" class="w-4 h-4 text-primary"></i>
-            <span class="text-white/90 text-sm font-medium">Sri Lanka's Largest National Park</span>
+            <span class="text-white/90 text-sm font-medium">Wilpattu Safari Tours • Sri Lanka's Largest National Park</span>
         </div>
         
         <!-- Main Heading -->
@@ -32,7 +32,7 @@
         
         <!-- Subtitle -->
         <p class="text-white/80 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
-            Witness majestic leopards in their natural habitat with our expert-guided safaris. Over 90% leopard sighting rate in Wilpattu National Park.
+            Witness majestic leopards in their natural habitat with our expert-guided Wilpattu safari tours. Choose half-day, full-day, or night jeep safaris with a 90%+ leopard sighting rate.
         </p>
         
         <!-- Stats -->
@@ -56,8 +56,8 @@
         
         <!-- CTA Buttons -->
         <div class="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <a href="/#contact" class="btn-primary inline-flex items-center justify-center gap-2 bg-primary text-dark-brown font-semibold px-8 py-4 rounded-lg text-lg">
-                Book Your Safari
+            <a href="<?php echo whatsappUrl('Hi, I want to book a Wilpattu safari. Please share available dates and packages.'); ?>" target="_blank" rel="noopener" aria-label="Book a Wilpattu safari on WhatsApp" class="btn-primary inline-flex items-center justify-center gap-2 bg-primary text-dark-brown font-semibold px-8 py-4 rounded-lg text-lg">
+                Book on WhatsApp
                 <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
             <a href="/#safaris" class="btn-outline inline-flex items-center justify-center gap-2 border-2 border-primary text-primary font-semibold px-8 py-4 rounded-lg text-lg hover:bg-primary/10">
