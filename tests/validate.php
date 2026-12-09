@@ -563,6 +563,57 @@ $validator->test(
     'sitemap.xml must list the canonical Home and Gallery URLs'
 );
 
+// llms.txt should be served at the site root as a static file, following the
+// llmstxt.org convention (H1, blockquote summary, H2 sections), so AI
+// assistants can accurately describe and quote the site's offerings.
+$llmsTxt = file_exists(__DIR__ . '/../llms.txt') ? file_get_contents(__DIR__ . '/../llms.txt') : false;
+$validator->test(
+    'llms.txt Exists',
+    $llmsTxt !== false,
+    'llms.txt must exist at the site root (static file, robots.txt precedent)'
+);
+$validator->test(
+    'llms.txt Starts With H1',
+    $llmsTxt !== false && preg_match('/^\s*#\s+\S/', $llmsTxt) === 1,
+    'llms.txt must begin with an H1 site name'
+);
+$validator->test(
+    'llms.txt Has Blockquote Summary',
+    $llmsTxt !== false && preg_match('/^>\s+\S/m', $llmsTxt) === 1,
+    'llms.txt must contain a blockquote summary of the operator'
+);
+
+$llmsMissingPackages = [];
+foreach (($packages ?? []) as $package) {
+    if (stripos($llmsTxt, $package['name']) === false
+        || stripos($llmsTxt, $package['duration']) === false
+        || stripos($llmsTxt, formatPrice($package['price'])) === false) {
+        $llmsMissingPackages[] = $package['name'];
+    }
+}
+$validator->test(
+    'llms.txt Lists Every Package',
+    $llmsTxt !== false && count($llmsMissingPackages) === 0,
+    'llms.txt must list every Safari Package by name with duration and per-person price; missing: ' . implode(', ', $llmsMissingPackages)
+);
+$validator->test(
+    'llms.txt Lists Both Canonical Pages',
+    $llmsTxt !== false
+        && strpos($llmsTxt, 'https://www.wilpattunature.lk/') !== false
+        && strpos($llmsTxt, 'https://www.wilpattunature.lk/gallery') !== false,
+    'llms.txt must link both canonical page URLs (home and gallery)'
+);
+$validator->test(
+    'llms.txt Lists Booking Channels',
+    $llmsTxt !== false
+        && stripos($llmsTxt, PHONE_PRIMARY) !== false
+        && stripos($llmsTxt, EMAIL_PRIMARY) !== false
+        && stripos($llmsTxt, 'wa.me/94711833590') !== false
+        && stripos($llmsTxt, 'Hunuwilagama') !== false
+        && stripos($llmsTxt, 'Eluwankulama') !== false,
+    'llms.txt must include phone, email, WhatsApp link, and both Entrances'
+);
+
 // Deployment guardrails: redirects and access blocks should be codified in .htaccess.
 $htaccess = file_get_contents(__DIR__ . '/../.htaccess');
 $validator->test(
