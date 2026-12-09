@@ -12,13 +12,12 @@
  * console output.
  *
  * The tool mirrors the Booking Request form (pages/partials/contact.php) and
- * submits to api/booking.php exactly like the Alpine bookingForm() component:
- * JSON POST with the csrf_token read from the form's hidden csrfField input.
+ * reuses the shared BookingSubmitFlow helper so both paths send the same
+ * payload, use the same CSRF token handling, and share the same response
+ * parsing.
  */
 (function () {
     'use strict';
-
-    var BOOKING_ENDPOINT = 'api/booking.php';
 
     /**
      * Resolve the experimental modelContext surface, or null when unsupported.
@@ -33,47 +32,21 @@
         return null;
     }
 
-    /**
-     * Read the CSRF token from the booking form's hidden csrfField input,
-     * the same source the Alpine form posts with.
-     */
-    function readCsrfToken() {
-        var input = document.querySelector('form input[name="csrf_token"]');
-        return input ? input.value : '';
-    }
-
-    /**
-     * POST a booking request to the existing endpoint and return a
-     * human-readable result for the agent.
-     */
     async function createBookingRequest(input) {
-        var response = await fetch(BOOKING_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: input.name,
-                email: input.email,
-                date: input.date,
-                guests: input.guests,
-                package_id: input.package_id || '',
-                message: input.message || '',
-                csrf_token: readCsrfToken()
-            })
-        });
+        var bookingFlow = window.BookingSubmitFlow;
+        if (!bookingFlow) {
+            throw new Error('Booking helper unavailable. Please try again.');
+        }
 
-        var data = await response.json().catch(function () { return {}; });
+        var result = await bookingFlow.submit(input);
 
-        if (data.success) {
+        if (result.success) {
             return 'Booking request submitted successfully for '
                 + input.name + ' (' + input.guests + ' guest(s) on ' + input.date
                 + '). The Wilpattu Nature team will respond within 24 hours.';
         }
 
-        var detail = data.message || 'The booking endpoint rejected the request.';
-        if (data.errors && typeof data.errors === 'object') {
-            detail += ' ' + Object.values(data.errors).join(' ');
-        }
-        throw new Error(detail);
+        throw new Error(result.message);
     }
 
     /**

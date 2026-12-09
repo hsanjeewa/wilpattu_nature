@@ -697,6 +697,59 @@ $validator->test(
     'llms.txt must include phone, email, WhatsApp link, and both Entrances'
 );
 
+// Booking submission flow (ticket #24): the contact form and WebMCP tool
+// should share one helper so endpoint, payload, CSRF handling, and response
+// parsing stay in one place.
+$bookingHelperPath = __DIR__ . '/../assets/js/booking-submit.js';
+$bookingHelperJs = file_exists($bookingHelperPath) ? file_get_contents($bookingHelperPath) : false;
+$contactBookingSource = file_get_contents(__DIR__ . '/../pages/partials/contact.php');
+
+$bookingHelperTag = null;
+preg_match_all('/<script[^>]*>/', $homeHtml, $homeScriptTags);
+foreach ($homeScriptTags[0] as $tag) {
+    if (stripos($tag, 'booking-submit.js') !== false) {
+        $bookingHelperTag = $tag;
+    }
+}
+
+$validator->test(
+    'Shared Booking Helper File Exists',
+    $bookingHelperJs !== false,
+    'assets/js/booking-submit.js must exist and define the shared booking submit helper'
+);
+$validator->test(
+    'Home Emits Shared Booking Helper',
+    $bookingHelperTag !== null,
+    'Home page must emit the shared booking submit helper'
+);
+$validator->test(
+    'Gallery Omits Shared Booking Helper',
+    stripos($galleryHtml, 'booking-submit.js') === false,
+    'Gallery page must not emit the home-only booking helper'
+);
+$validator->test(
+    'Shared Booking Helper Handles Endpoint',
+    $bookingHelperJs !== false && strpos($bookingHelperJs, 'api/booking.php') !== false,
+    'The shared helper must own the booking endpoint'
+);
+$validator->test(
+    'Shared Booking Helper Handles CSRF',
+    $bookingHelperJs !== false && strpos($bookingHelperJs, 'csrf_token') !== false,
+    'The shared helper must own the CSRF token handling'
+);
+$validator->test(
+    'Contact Form References Shared Booking Helper',
+    $contactBookingSource !== false && strpos($contactBookingSource, 'BookingSubmitFlow') !== false,
+    'pages/partials/contact.php must call the shared booking submit helper'
+);
+$validator->test(
+    'Contact Form Does Not Duplicate Endpoint Or CSRF Handling',
+    $contactBookingSource !== false
+        && strpos($contactBookingSource, 'api/booking.php') === false
+        && strpos($contactBookingSource, 'csrf_token') === false,
+    'pages/partials/contact.php should not duplicate the booking endpoint or CSRF handling'
+);
+
 // WebMCP: an experimental Chrome API that lets an AI agent in the browser
 // submit a Booking Request conversationally (ticket #21). The registration
 // script is external, deferred, and emitted on the home page only; browsers
@@ -743,14 +796,16 @@ $validator->test(
     'Script must existence-check the experimental API before registering anything'
 );
 $validator->test(
-    'WebMCP Tool References Booking Endpoint',
-    $webmcpJs !== false && strpos($webmcpJs, 'api/booking.php') !== false,
-    'Tool handler must POST to the existing booking endpoint'
+    'WebMCP References Shared Booking Helper',
+    $webmcpJs !== false && strpos($webmcpJs, 'BookingSubmitFlow') !== false,
+    'Tool handler must call the shared booking submit helper'
 );
 $validator->test(
-    'WebMCP Handler Sends CSRF Token',
-    $webmcpJs !== false && strpos($webmcpJs, 'csrf_token') !== false,
-    'Tool handler must obtain the CSRF token from the page like the Alpine form'
+    'WebMCP Does Not Duplicate Endpoint Or CSRF Handling',
+    $webmcpJs !== false
+        && strpos($webmcpJs, 'api/booking.php') === false
+        && strpos($webmcpJs, 'csrf_token') === false,
+    'WebMCP submit flow should not duplicate the booking endpoint or CSRF handling'
 );
 $validator->test(
     'WebMCP Guests Use Integer Semantics',

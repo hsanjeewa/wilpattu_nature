@@ -268,40 +268,32 @@ function bookingForm() {
             
             this.submitting = true;
             
-            try {
-                const response = await fetch('api/booking.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        ...this.form,
-                        csrf_token: document.querySelector('input[name="csrf_token"]').value
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    this.success = true;
-                    this.form = {
-                        name: '',
-                        email: '',
-                        date: '',
-                        guests: 2,
-                        package_id: '',
-                        message: ''
-                    };
-                    lucide.createIcons();
-                } else {
-                    this.error = data.message || 'Something went wrong. Please try again.';
-                }
-            } catch (err) {
-                this.error = 'Network error. Please check your connection and try again.';
-            } finally {
+            const bookingFlow = window.BookingSubmitFlow;
+            if (!bookingFlow) {
+                this.error = 'Booking helper unavailable. Please refresh and try again.';
                 this.submitting = false;
                 lucide.createIcons();
+                return;
             }
+
+            const result = await bookingFlow.submit(this.form);
+
+            if (result.success) {
+                this.success = true;
+                this.form = {
+                    name: '',
+                    email: '',
+                    date: '',
+                    guests: 2,
+                    package_id: '',
+                    message: ''
+                };
+            } else {
+                this.error = result.message;
+            }
+
+            this.submitting = false;
+            lucide.createIcons();
         }
     }
 }
