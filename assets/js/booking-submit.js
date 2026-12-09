@@ -27,15 +27,37 @@
     }
 
     async function submit(input) {
-        var response = await fetch(BOOKING_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildPayload(input))
-        });
+        try {
+            var response = await fetch(BOOKING_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(buildPayload(input))
+            });
 
-        return response.json().catch(function () {
-            return {};
-        });
+            var data = await response.json().catch(function () {
+                return {};
+            });
+
+            if (response.ok && data.success) {
+                return {
+                    success: true,
+                    message: data.message || 'Booking request submitted successfully',
+                    data: data
+                };
+            }
+
+            return {
+                success: false,
+                message: data.message || 'Something went wrong. Please try again.',
+                data: data
+            };
+        } catch (error) {
+            return {
+                success: false,
+                message: 'Network error. Please check your connection and try again.',
+                data: null
+            };
+        }
     }
 
     window.BookingSubmitFlow = {

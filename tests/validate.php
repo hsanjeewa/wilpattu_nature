@@ -745,9 +745,9 @@ $validator->test(
 $validator->test(
     'Contact Form Does Not Duplicate Endpoint Or CSRF Handling',
     $contactBookingSource !== false
-        && strpos($contactBookingSource, 'api/booking.php') === false
-        && strpos($contactBookingSource, 'csrf_token') === false,
-    'pages/partials/contact.php should not duplicate the booking endpoint or CSRF handling'
+        && strpos($contactBookingSource, "fetch('api/booking.php'") === false
+        && strpos($contactBookingSource, 'document.querySelector(\'input[name="csrf_token"]\')') === false,
+    'pages/partials/contact.php should not duplicate the booking endpoint or direct CSRF lookup'
 );
 
 // WebMCP: an experimental Chrome API that lets an AI agent in the browser

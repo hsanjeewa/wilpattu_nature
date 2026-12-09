@@ -276,24 +276,28 @@ function bookingForm() {
                 return;
             }
 
-            const result = await bookingFlow.submit(this.form);
+            try {
+                const result = await bookingFlow.submit(this.form);
 
-            if (result.success) {
-                this.success = true;
-                this.form = {
-                    name: '',
-                    email: '',
-                    date: '',
-                    guests: 2,
-                    package_id: '',
-                    message: ''
-                };
-            } else {
-                this.error = result.message;
+                if (result.success) {
+                    this.success = true;
+                    this.form = {
+                        name: '',
+                        email: '',
+                        date: '',
+                        guests: 2,
+                        package_id: '',
+                        message: ''
+                    };
+                } else {
+                    this.error = result.message;
+                }
+            } catch (error) {
+                this.error = 'Network error. Please check your connection and try again.';
+            } finally {
+                this.submitting = false;
+                lucide.createIcons();
             }
-
-            this.submitting = false;
-            lucide.createIcons();
         }
     }
 }
