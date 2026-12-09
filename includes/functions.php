@@ -35,6 +35,32 @@ function image($path) {
 }
 
 /**
+ * Get the intrinsic pixel dimensions of an image URL as resolved by
+ * image() (e.g. 'assets/images/hero/hero-elephant.webp').
+ * Returns [width, height] or null when the file is unreadable.
+ */
+function imageDimensions($path) {
+    $file = __DIR__ . '/../' . ltrim($path, '/');
+    if (!is_file($file)) {
+        return null;
+    }
+    $size = getimagesize($file);
+    return $size ? [(int) $size[0], (int) $size[1]] : null;
+}
+
+/**
+ * Render width/height attributes for an image URL as resolved by image().
+ * Emits nothing when the dimensions cannot be determined.
+ */
+function imageSizeAttrs($path) {
+    $dims = imageDimensions($path);
+    if ($dims === null) {
+        return '';
+    }
+    return ' width="' . $dims[0] . '" height="' . $dims[1] . '"';
+}
+
+/**
  * Build an absolute canonical URL for a site path
  * (e.g. '/' -> https://www.wilpattunature.lk/, '/gallery' -> .../gallery)
  */

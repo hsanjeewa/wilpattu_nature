@@ -24,9 +24,10 @@ $featuredImages = $db->getGalleryImages(true, 7);
             
             <!-- Large Image (Left) -->
             <?php if (isset($featuredImages[0])): ?>
+                <?php $featuredImageSrc = image('gallery/' . $featuredImages[0]['filename']); ?>
                 <div class="gallery-item col-span-2 row-span-2 rounded-xl overflow-hidden relative group cursor-pointer"
                      @click="$dispatch('open-lightbox', { index: 0 })">
-                    <img src="<?php echo image('gallery/' . $featuredImages[0]['filename']); ?>" 
+                    <img src="<?php echo $featuredImageSrc; ?>"<?php echo imageSizeAttrs($featuredImageSrc); ?> 
                          alt="<?php echo e($featuredImages[0]['title']); ?>"
                          class="w-full h-full object-cover"
                          loading="lazy"
@@ -39,9 +40,10 @@ $featuredImages = $db->getGalleryImages(true, 7);
             
             <!-- Top Right -->
             <?php if (isset($featuredImages[1])): ?>
+                <?php $featuredImageSrc = image('gallery/' . $featuredImages[1]['filename']); ?>
                 <div class="gallery-item rounded-xl overflow-hidden relative group cursor-pointer"
                      @click="$dispatch('open-lightbox', { index: 1 })">
-                    <img src="<?php echo image('gallery/' . $featuredImages[1]['filename']); ?>" 
+                    <img src="<?php echo $featuredImageSrc; ?>"<?php echo imageSizeAttrs($featuredImageSrc); ?> 
                          alt="<?php echo e($featuredImages[1]['title']); ?>"
                          class="w-full h-full object-cover"
                          loading="lazy"
@@ -54,9 +56,10 @@ $featuredImages = $db->getGalleryImages(true, 7);
             
             <!-- Middle Right (Large) -->
             <?php if (isset($featuredImages[2])): ?>
+                <?php $featuredImageSrc = image('gallery/' . $featuredImages[2]['filename']); ?>
                 <div class="gallery-item col-span-1 md:col-span-1 row-span-2 rounded-xl overflow-hidden relative group cursor-pointer"
                      @click="$dispatch('open-lightbox', { index: 2 })">
-                    <img src="<?php echo image('gallery/' . $featuredImages[2]['filename']); ?>" 
+                    <img src="<?php echo $featuredImageSrc; ?>"<?php echo imageSizeAttrs($featuredImageSrc); ?> 
                          alt="<?php echo e($featuredImages[2]['title']); ?>"
                          class="w-full h-full object-cover"
                          loading="lazy"
@@ -70,9 +73,10 @@ $featuredImages = $db->getGalleryImages(true, 7);
             <!-- Bottom Row Images -->
             <?php for ($i = 3; $i < 7; $i++): ?>
                 <?php if (isset($featuredImages[$i])): ?>
+                    <?php $featuredImageSrc = image('gallery/' . $featuredImages[$i]['filename']); ?>
                     <div class="gallery-item rounded-xl overflow-hidden relative group cursor-pointer"
                          @click="$dispatch('open-lightbox', { index: <?php echo $i; ?> })">
-                        <img src="<?php echo image('gallery/' . $featuredImages[$i]['filename']); ?>" 
+                        <img src="<?php echo $featuredImageSrc; ?>"<?php echo imageSizeAttrs($featuredImageSrc); ?> 
                              alt="<?php echo e($featuredImages[$i]['title']); ?>"
                              class="w-full h-full object-cover"
                              loading="lazy"
