@@ -713,6 +713,21 @@ $validator->test(
     $webmcpJs !== false && strpos($webmcpJs, 'csrf_token') !== false,
     'Tool handler must obtain the CSRF token from the page like the Alpine form'
 );
+$validator->test(
+    'WebMCP Guests Use Integer Semantics',
+    $webmcpJs !== false && preg_match("/guests:\\s*\\{\\s*type:\\s*'integer'/s", $webmcpJs) === 1,
+    'guests must be declared as an integer input in the WebMCP schema'
+);
+$validator->test(
+    'WebMCP Package Uses Integer Semantics',
+    $webmcpJs !== false && preg_match("/package_id:\\s*\\{\\s*type:\\s*'integer'/s", $webmcpJs) === 1,
+    'package_id must be declared as an integer input in the WebMCP schema'
+);
+$validator->test(
+    'WebMCP Required Fields Are Exact',
+    $webmcpJs !== false && preg_match("/required:\\s*\\['name',\\s*'email',\\s*'date',\\s*'guests'\\]/", $webmcpJs) === 1,
+    'WebMCP required fields must be exactly name/email/date/guests'
+);
 
 // Deployment guardrails: redirects and access blocks should be codified in .htaccess.
 $htaccess = file_get_contents(__DIR__ . '/../.htaccess');

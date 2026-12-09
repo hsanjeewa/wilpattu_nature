@@ -107,13 +107,13 @@
                         description: 'Preferred safari date (YYYY-MM-DD, must be today or later).'
                     },
                     guests: {
-                        type: 'number',
+                        type: 'integer',
                         description: 'Number of guests (1-20).',
                         minimum: 1,
                         maximum: 20
                     },
                     package_id: {
-                        type: 'number',
+                        type: 'integer',
                         description: 'Optional Safari Package ID from the packages listed on the page.'
                     },
                     message: {
