@@ -87,4 +87,8 @@ include __DIR__ . '/../includes/header.php';
 <!-- Contact / Booking Section -->
 <?php include __DIR__ . '/partials/contact.php'; ?>
 
+<!-- WebMCP: register the create_booking_request tool for AI-capable browsers.
+     Deferred, fully feature-detected; a no-op everywhere else (ticket #21). -->
+<script defer src="/assets/js/webmcp-booking.js"></script>
+
 <?php include __DIR__ . '/../includes/footer.php'; ?>
