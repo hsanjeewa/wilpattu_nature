@@ -559,6 +559,65 @@ $validator->test(
     'display_errors must be off in production'
 );
 
+// Image loading priority & dimensions (ticket #14): below-fold Safari
+// Package cards lazy-load with async decoding, the hero photograph is
+// prioritized (fetchpriority + preload) and never competes with lazy
+// images, and every content image carries explicit width/height matching
+// its intrinsic dimensions so layout cannot shift.
+echo "\n--- Image Loading & Dimensions ---\n";
+
+$heroImageUrl = image('hero/hero-elephant.webp');
+
+$validator->test(
+    'Hero Image Preload In Head',
+    preg_match('/<link rel="preload" as="image" href="' . preg_quote($heroImageUrl, '/') . '"/', $homeHtml) === 1,
+    'Home <head> must contain <link rel="preload" as="image"> for ' . $heroImageUrl
+);
+
+preg_match('/<img\b[^>]*src="' . preg_quote($heroImageUrl, '/') . '"[^>]*>/', $homeHtml, $heroImgMatches);
+$heroImgTag = $heroImgMatches[0] ?? '';
+$validator->test(
+    'Hero Image Prioritized',
+    strpos($heroImgTag, 'fetchpriority="high"') !== false,
+    'Hero <img> must render fetchpriority="high"'
+);
+
+preg_match_all('/<img\b[^>]*src="assets\/images\/packages\/[^"]+"[^>]*>/', $homeHtml, $packageImgMatches);
+$packageImgTags = $packageImgMatches[0] ?? [];
+$packageImgLazy = array_filter($packageImgTags, function ($tag) {
+    return strpos($tag, 'loading="lazy"') !== false && strpos($tag, 'decoding="async"') !== false;
+});
+$validator->test(
+    'Package Card Images Lazy-Load',
+    count($packageImgTags) >= 5 && count($packageImgLazy) === count($packageImgTags),
+    'Every Safari Package card <img> must render loading="lazy" and decoding="async" (found ' . count($packageImgLazy) . ' of ' . count($packageImgTags) . ')'
+);
+
+// Every content image on the home page (hero, package cards,
+// Gallery-featured, logo) carries width/height equal to the intrinsic
+// size of the file the src actually resolves to.
+preg_match_all('/<img\b[^>]*src="(assets\/images\/[^"]+)"[^>]*>/', $homeHtml, $contentImgMatches);
+$imagesMissingDims = [];
+$imagesWithWrongDims = [];
+foreach ($contentImgMatches[0] as $index => $imgTag) {
+    $imgSrc = $contentImgMatches[1][$index];
+    if (!preg_match('/width="(\d+)"[^>]*height="(\d+)"/', $imgTag, $dimMatches)) {
+        $imagesMissingDims[] = $imgSrc;
+        continue;
+    }
+    $imgFile = realpath(__DIR__ . '/../' . $imgSrc);
+    $intrinsic = $imgFile ? getimagesize($imgFile) : false;
+    if ($intrinsic === false || (int) $dimMatches[1] !== $intrinsic[0] || (int) $dimMatches[2] !== $intrinsic[1]) {
+        $imagesWithWrongDims[] = $imgSrc;
+    }
+}
+$validator->test(
+    'Content Images Have Intrinsic Dimensions',
+    count($contentImgMatches[0]) >= 14 && count($imagesMissingDims) === 0 && count($imagesWithWrongDims) === 0,
+    'Content images missing width/height: ' . implode(', ', $imagesMissingDims)
+        . '; dimensions not matching intrinsic size: ' . implode(', ', $imagesWithWrongDims)
+);
+
 // Test 11: Structured Data (JSON-LD) - home page only
 // The home page must describe the business as a LocalBusiness and a
 // TouristAttraction (@graph, cross-referenced by @id). Self-serving

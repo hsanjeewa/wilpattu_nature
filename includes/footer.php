@@ -11,7 +11,8 @@ $footerLinks = getFooterLinks();
                 <div class="lg:col-span-1">
                     <a href="/" class="flex items-center gap-3 mb-6">
                         <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center overflow-hidden">
-                            <img src="<?php echo image('logo.png'); ?>" alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/48?text=WN'">
+                            <?php $logoImageSrc = image('logo.png'); ?>
+                            <img src="<?php echo $logoImageSrc; ?>"<?php echo imageSizeAttrs($logoImageSrc); ?> alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/48?text=WN'">
                         </div>
                         <div>
                             <span class="font-playfair text-xl font-bold block">Wilpattu Nature</span>

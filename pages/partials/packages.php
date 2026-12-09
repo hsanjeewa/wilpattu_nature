@@ -22,12 +22,15 @@ $packages = $db->getPackages();
         <!-- Packages Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <?php foreach ($packages as $package): ?>
+                <?php $packageImageSrc = image('packages/' . $package['image']); ?>
                 <div class="package-card bg-white rounded-2xl overflow-hidden border border-gray-100 <?php echo $package['is_popular'] ? 'ring-2 ring-primary' : ''; ?>">
                     <!-- Image -->
                     <div class="relative h-56 overflow-hidden">
-                        <img src="<?php echo image('packages/' . $package['image']); ?>" 
+                        <img src="<?php echo $packageImageSrc; ?>"<?php echo imageSizeAttrs($packageImageSrc); ?> 
                              alt="<?php echo e($package['name']); ?>" 
                              class="w-full h-full object-cover"
+                             loading="lazy"
+                             decoding="async"
                              onerror="this.src='https://via.placeholder.com/600x400?text=<?php echo urlencode($package['name']); ?>'">
                         
                         <!-- Time Badge -->

@@ -51,6 +51,13 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
     <link rel="canonical" href="<?php echo e($metaCanonical); ?>">
     <?php endif; ?>
     
+    <!-- Hero image preload: only the home page renders the hero, so only
+         it pays for the early fetch. Href goes through image() so the
+         preloaded URL always matches the URL the hero <img> is served. -->
+    <?php if (isPage('home')): ?>
+    <link rel="preload" as="image" href="<?php echo image('hero/hero-elephant.webp'); ?>">
+    <?php endif; ?>
+    
     <!-- Open Graph -->
     <meta property="og:title" content="<?php echo e($ogTitle); ?>">
     <meta property="og:description" content="<?php echo e($ogDescription); ?>">
@@ -168,9 +175,10 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
             <div class="flex items-center justify-between h-20">
                 
                 <!-- Logo -->
+                <?php $logoImageSrc = image('logo.png'); ?>
                 <a href="/" class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center overflow-hidden">
-                        <img src="<?php echo image('logo.png'); ?>" alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/40?text=WN'">
+                        <img src="<?php echo $logoImageSrc; ?>"<?php echo imageSizeAttrs($logoImageSrc); ?> alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/40?text=WN'">
                     </div>
                     <span class="text-white font-playfair text-xl font-bold">Wilpattu Nature</span>
                 </a>
