@@ -658,6 +658,62 @@ $validator->test(
     'llms.txt must include phone, email, WhatsApp link, and both Entrances'
 );
 
+// WebMCP: an experimental Chrome API that lets an AI agent in the browser
+// submit a Booking Request conversationally (ticket #21). The registration
+// script is external, deferred, and emitted on the home page only; browsers
+// without the API must see zero change (no registration, no console errors).
+// The API shape is in flux (navigator.modelContext was renamed to
+// document.modelContext in Chrome 150), so the guard below pins the
+// feature-detection pattern rather than any specific browser version.
+$webmcpScriptPath = __DIR__ . '/../assets/js/webmcp-booking.js';
+$webmcpJs = file_exists($webmcpScriptPath) ? file_get_contents($webmcpScriptPath) : false;
+
+$validator->test(
+    'WebMCP Script File Exists',
+    $webmcpJs !== false,
+    'assets/js/webmcp-booking.js must exist (vanilla JS, no dependencies)'
+);
+
+$webmcpTag = null;
+preg_match_all('/<script[^>]*>/', $homeHtml, $homeScriptTags);
+foreach ($homeScriptTags[0] as $tag) {
+    if (stripos($tag, 'webmcp-booking.js') !== false) {
+        $webmcpTag = $tag;
+    }
+}
+
+$validator->test(
+    'Home Emits WebMCP Script',
+    $webmcpTag !== null,
+    'Home page must emit the WebMCP registration script'
+);
+$validator->test(
+    'WebMCP Script Is Deferred',
+    $webmcpTag !== null && preg_match('/\bdefer\b/', $webmcpTag) === 1,
+    'WebMCP registration script must load with defer and never block rendering'
+);
+$validator->test(
+    'Gallery Omits WebMCP Script',
+    stripos($galleryHtml, 'webmcp') === false,
+    'Gallery page must not emit the WebMCP registration script'
+);
+$validator->test(
+    'WebMCP Guard Feature-Detects API',
+    $webmcpJs !== false
+        && preg_match('/[\'"]modelContext[\'"]\s+in\s+document/', $webmcpJs) === 1,
+    'Script must existence-check the experimental API before registering anything'
+);
+$validator->test(
+    'WebMCP Tool References Booking Endpoint',
+    $webmcpJs !== false && strpos($webmcpJs, 'api/booking.php') !== false,
+    'Tool handler must POST to the existing booking endpoint'
+);
+$validator->test(
+    'WebMCP Handler Sends CSRF Token',
+    $webmcpJs !== false && strpos($webmcpJs, 'csrf_token') !== false,
+    'Tool handler must obtain the CSRF token from the page like the Alpine form'
+);
+
 // Deployment guardrails: redirects and access blocks should be codified in .htaccess.
 $htaccess = file_get_contents(__DIR__ . '/../.htaccess');
 $validator->test(
