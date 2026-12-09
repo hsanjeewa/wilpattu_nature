@@ -458,12 +458,45 @@ $validator->test(
     'Home and Gallery render identical Open Graph fields'
 );
 
-// Lucide icon library must not block rendering
-$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/unpkg\.com\/lucide[^"]*"[^>]*>)/', $homeHtml);
+// Third-party scripts are pinned to exact versions on cdn.jsdelivr.net (ticket #16)
+$scriptSrcsPattern = '/<script[^>]*src="([^"]*)"/';
+preg_match_all($scriptSrcsPattern, $homeHtml, $homeScripts);
+preg_match_all($scriptSrcsPattern, $galleryHtml, $galleryScripts);
+$allScriptSrcs = array_merge($homeScripts[1], $galleryScripts[1]);
+
 $validator->test(
-    'Lucide Script Deferred',
-    $lucideTag !== null && strpos($lucideTag, 'defer') !== false,
-    'Lucide script tag is missing or loads without defer'
+    'No Floating Script Versions',
+    count(array_filter($allScriptSrcs, function ($src) {
+        return stripos($src, 'latest') !== false || stripos($src, 'unpkg.com') !== false;
+    })) === 0,
+    'A script URL still contains "latest" or "unpkg.com" (found: ' . implode(', ', array_filter($allScriptSrcs, function ($src) {
+        return stripos($src, 'latest') !== false || stripos($src, 'unpkg.com') !== false;
+    })) . ')'
+);
+
+$alpineTag = firstMatch('/(<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/alpinejs@[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'AlpineJS Pinned To Exact Version',
+    $alpineTag !== null
+        && preg_match('/^https:\/\/cdn\.jsdelivr\.net\/npm\/alpinejs@3\.17\.6\/dist\/cdn\.min\.js$/', firstMatch('/src="([^"]*)"/', $alpineTag)) === 1
+        && strpos($alpineTag, 'defer') !== false,
+    'AlpineJS must load deferred from https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js (found: ' . ($alpineTag ?: 'none') . ')'
+);
+
+$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/lucide@[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'Lucide Pinned To Exact Version',
+    $lucideTag !== null
+        && preg_match('/^https:\/\/cdn\.jsdelivr\.net\/npm\/lucide@1\.89\.0\/dist\/umd\/lucide\.min\.js$/', firstMatch('/src="([^"]*)"/', $lucideTag)) === 1
+        && strpos($lucideTag, 'defer') !== false,
+    'Lucide must load deferred from https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js (found: ' . ($lucideTag ?: 'none') . ')'
+);
+
+$validator->test(
+    'Lucide Icons Still Rendered',
+    preg_match_all('/data-lucide="([^"]*)"/', $homeHtml, $homeIcons) > 0
+        && preg_match_all('/data-lucide="([^"]*)"/', $galleryHtml, $galleryIcons) > 0,
+    'data-lucide icon placeholders must still render on home and gallery pages'
 );
 
 // Google Search Console verification placeholder (owner pastes token in config.php)
