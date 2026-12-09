@@ -191,7 +191,7 @@ $packages = $db->getPackages();
                         </div>
                     </div>
                     
-                    <p class="text-gray-500 text-sm text-center">
+                    <p class="text-gray-600 text-sm text-center">
                         We'll respond within 24 hours to confirm your booking.
                     </p>
                 </form>

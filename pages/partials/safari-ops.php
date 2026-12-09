@@ -14,7 +14,7 @@
             <p class="text-gray-600 text-lg max-w-3xl mx-auto">
                 We provide safaris from <span class="text-dark-green font-semibold">Eluwankulama</span> and <span class="text-dark-green font-semibold">Hunuwilagama</span> entrances.
             </p>
-            <p class="text-gray-500 text-sm mt-3 max-w-2xl mx-auto">
+            <p class="text-gray-600 text-sm mt-3 max-w-2xl mx-auto">
                 <span class="font-semibold">Note:</span> Free pickup and drop will be provided from Hunuwilgama to park. Additional charge will be added for pickups and drops from Eluwankulama entrance.
             </p>
         </div>

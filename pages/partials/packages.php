@@ -72,10 +72,10 @@ $packages = $db->getPackages();
                         <!-- Price & CTA -->
                         <div class="flex items-center justify-between pt-4 border-t border-gray-100">
                             <div>
-                                <span class="text-gray-500 text-xs uppercase tracking-wider">Starting from</span>
+                                <span class="text-gray-600 text-xs uppercase tracking-wider">Starting from</span>
                                 <div class="flex items-baseline gap-1">
                                     <span class="font-playfair text-3xl font-bold text-dark-brown"><?php echo formatPrice($package['price']); ?></span>
-                                    <span class="text-gray-500 text-sm">/person</span>
+                                    <span class="text-gray-600 text-sm">/person</span>
                                 </div>
                             </div>
                             <a href="/#contact" class="inline-flex items-center gap-2 bg-dark-green hover:bg-dark-green-light text-white font-medium px-5 py-2.5 rounded-lg transition-colors">
