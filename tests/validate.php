@@ -794,6 +794,56 @@ $validator->test(
     'Controls without a label: ' . implode('; ', $unlabelledControls)
 );
 
+// Test 12b: Icon-Only Controls Have Accessible Names - the mobile menu
+// button and the six icon-only anchors (five footer socials + floating
+// WhatsApp) must each carry a non-empty aria-label, so PSI button-name and
+// link-name audits pass. Assertions run against rendered home page HTML.
+echo "\n--- Icon-Only Control Names ---\n";
+
+// Mobile menu toggle: the only <button> wired to mobileMenuOpen.
+preg_match('/<button\b[^>]*@click="mobileMenuOpen[^"]*"[^>]*>/i', $homeHtml, $menuButtonMatch);
+$validator->test(
+    'Mobile Menu Button Has Accessible Name',
+    $menuButtonMatch !== []
+        && preg_match('/\baria-label="[^"]+"/i', $menuButtonMatch[0]) === 1,
+    'The mobile navigation toggle <button> must have a non-empty aria-label'
+);
+
+$iconOnlyLinks = [
+    'facebook' => FACEBOOK_URL,
+    'instagram' => INSTAGRAM_URL,
+    'twitter' => TWITTER_URL,
+    'youtube' => YOUTUBE_URL,
+    'tiktok' => TIKTOK_URL,
+];
+$unnamedIconLinks = [];
+foreach ($iconOnlyLinks as $platform => $url) {
+    if (!preg_match('/<a\b[^>]*href="' . preg_quote($url, '/') . '"[^>]*>/i', $homeHtml, $linkMatch)) {
+        $unnamedIconLinks[] = "$platform link not found (href: $url)";
+        continue;
+    }
+    $ariaLabel = preg_match('/\baria-label="([^"]*)"/i', $linkMatch[0], $labelMatch) ? trim($labelMatch[1]) : '';
+    if ($ariaLabel === '' || stripos($ariaLabel, $platform) === false) {
+        $unnamedIconLinks[] = "$platform link aria-label must be non-empty and name the platform";
+    }
+}
+$validator->test(
+    'Footer Social Links Have Accessible Names',
+    empty($unnamedIconLinks),
+    'Icon-only social anchors without a naming aria-label: ' . implode('; ', $unnamedIconLinks)
+);
+
+// Floating WhatsApp chat link.
+preg_match('/<a\b[^>]*href="https:\/\/wa\.me\/[^"]*"[^>]*>/i', $homeHtml, $whatsAppLinkMatch);
+$validator->test(
+    'WhatsApp Floating Link Has Accessible Name',
+    $whatsAppLinkMatch !== []
+        && preg_match('/\baria-label="([^"]*)"/i', $whatsAppLinkMatch[0], $whatsAppLabelMatch) === 1
+        && trim($whatsAppLabelMatch[1]) !== ''
+        && stripos($whatsAppLabelMatch[1], 'whatsapp') !== false,
+    'The floating WhatsApp <a> must have a non-empty aria-label describing the WhatsApp chat action'
+);
+
 // Test 12: Structured Data (JSON-LD) - home page only
 // The home page must describe the business as a LocalBusiness and a
 // TouristAttraction (@graph, cross-referenced by @id). Self-serving

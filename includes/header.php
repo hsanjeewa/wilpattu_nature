@@ -207,8 +207,9 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
                 </a>
                 
                 <!-- Mobile Menu Button -->
-                <button @click="mobileMenuOpen = !mobileMenuOpen" 
+                <button @click="mobileMenuOpen = !mobileMenuOpen"
                         class="md:hidden text-white p-2"
+                        aria-label="Toggle navigation menu"
                         x-data="{ mobileMenuOpen: false }">
                     <i data-lucide="menu" class="w-6 h-6" x-show="!mobileMenuOpen"></i>
                     <i data-lucide="x" class="w-6 h-6" x-show="mobileMenuOpen" x-cloak></i>
