@@ -125,7 +125,7 @@ wilpattu-nature/
 | Dark Green | #1E3A2F | Contact card, icons |
 | Dark Brown | #2D2419 | Footer, navbar scroll |
 | Cream | #F5F0E8 | Section backgrounds |
-| Orange Accent | #9A5B21 | Section labels (WCAG AA on cream/white; ticket #19) |
+| Orange Accent | #C97C3B | Section labels |
 
 ---
 
