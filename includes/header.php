@@ -92,80 +92,13 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- TailwindCSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Tailwind Config -->
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#E5A935',
-                        'primary-dark': '#D49A2E',
-                        'primary-light': '#F5C94C',
-                        'dark-green': '#1E3A2F',
-                        'dark-green-light': '#2A4A3C',
-                        'dark-brown': '#2D2419',
-                        cream: '#F5F0E8',
-                        'cream-dark': '#E8E0D4',
-                        'orange-accent': '#9A5B21',
-                    },
-                    fontFamily: {
-                        'playfair': ['Playfair Display', 'serif'],
-                        'inter': ['Inter', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
-    
     <!-- AlpineJS (pinned; ticket #16) -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"></script>
     
     <!-- Lucide Icons (pinned + deferred; createIcons() runs on DOMContentLoaded, after deferred scripts; ticket #16) -->
     <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     
-    <!-- Custom Styles -->
-    <style>
-        [x-cloak] { display: none !important; }
-        
-        .font-playfair { font-family: 'Playfair Display', serif; }
-        .font-inter { font-family: 'Inter', sans-serif; }
-        
-        /* Smooth scroll */
-        html { scroll-behavior: smooth; }
-        
-        /* Custom scrollbar */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #2D2419; }
-        ::-webkit-scrollbar-thumb { background: #E5A935; border-radius: 4px; }
-        
-        /* Animation classes */
-        .fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
-        .fade-in.visible { opacity: 1; transform: translateY(0); }
-        
-        /* Hero gradient overlay */
-        .hero-overlay {
-            background: linear-gradient(to bottom, rgba(30, 58, 47, 0.4) 0%, rgba(30, 58, 47, 0.6) 100%);
-        }
-        
-        /* Package card hover */
-        .package-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
-        .package-card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
-        
-        /* Gallery image hover */
-        .gallery-item { overflow: hidden; }
-        .gallery-item img { transition: transform 0.5s ease; }
-        .gallery-item:hover img { transform: scale(1.05); }
-        
-        /* Button animations */
-        .btn-primary { transition: all 0.3s ease; }
-        .btn-primary:hover { background-color: #D49A2E; transform: translateY(-2px); }
-        
-        .btn-outline { transition: all 0.3s ease; }
-        .btn-outline:hover { background-color: rgba(229, 169, 53, 0.1); }
-    </style>
+    <link rel="stylesheet" href="<?php echo asset('css/app.css'); ?>">
 </head>
 <body class="font-inter text-gray-800 antialiased" x-data="{ scrolled: false }" @scroll.window="scrolled = window.scrollY > 50">
     

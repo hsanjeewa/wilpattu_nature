@@ -165,21 +165,10 @@ Canonical route: `/gallery`
 
 ### Change Colors
 
-Edit the Tailwind config in `includes/header.php`:
+Edit the Tailwind source in `assets/css/tailwind.css`, then rebuild `assets/css/app.css`:
 
-```javascript
-tailwind.config = {
-    theme: {
-        extend: {
-            colors: {
-                primary: '#E5A935',      // Main yellow
-                'dark-green': '#1E3A2F',  // Dark green
-                'dark-brown': '#2D2419',  // Footer bg
-                cream: '#F5F0E8',         // Section bg
-            }
-        }
-    }
-}
+```bash
+./tailwindcss --input assets/css/tailwind.css --output assets/css/app.css --minify
 ```
 
 ### Update Packages

@@ -1042,15 +1042,17 @@ function wcagContrast($hexA, $hexB) {
 
 $oldOrangeHex = '#C97C3B';
 $newOrangeHex = '#9A5B21';
-$orangeToken = firstMatch('/\'orange-accent\':\s*\'(#[0-9A-Fa-f]{6})\'/', $homeHtml);
+$tailwindSource = file_get_contents(__DIR__ . '/../assets/css/tailwind.css');
+$compiledTailwind = file_get_contents(__DIR__ . '/../assets/css/app.css');
+$orangeToken = firstMatch('/--color-orange-accent:\s*(#[0-9A-Fa-f]{6})/i', $tailwindSource);
 
 $validator->test(
     'Orange Accent Token Replaced',
     $orangeToken !== null
         && strtoupper($orangeToken) === strtoupper($newOrangeHex)
-        && stripos($homeHtml, $oldOrangeHex) === false
-        && stripos($galleryHtml, $oldOrangeHex) === false,
-    "Tailwind config must set orange-accent to $newOrangeHex and no longer contain $oldOrangeHex (found: " . ($orangeToken ?: 'none') . ")"
+        && stripos($tailwindSource, $oldOrangeHex) === false
+        && stripos($compiledTailwind, $oldOrangeHex) === false,
+    "Tailwind source must set orange-accent to $newOrangeHex and no longer contain $oldOrangeHex (found: " . ($orangeToken ?: 'none') . ")"
 );
 
 if ($orangeToken !== null) {
@@ -1067,7 +1069,7 @@ if ($orangeToken !== null) {
         )
     );
 } else {
-    $validator->test('Orange Accent Passes WCAG AA On Cream And White', false, 'orange-accent token not found in rendered Tailwind config');
+    $validator->test('Orange Accent Passes WCAG AA On Cream And White', false, 'orange-accent token not found in Tailwind source');
 }
 
 $homeGray500Count = substr_count($homeHtml, 'text-gray-500');

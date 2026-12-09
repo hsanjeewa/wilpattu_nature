@@ -94,12 +94,7 @@ addTest('Database Writable', is_writable(dirname(DB_PATH)) || is_writable(DB_PAT
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Validation Tests - Wilpattu Nature</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .test-pass { @apply bg-green-100 text-green-800 border-green-300; }
-        .test-fail { @apply bg-red-100 text-red-800 border-red-300; }
-        .test-warning { @apply bg-yellow-100 text-yellow-800 border-yellow-300; }
-    </style>
+    <link rel="stylesheet" href="../assets/css/app.css">
 </head>
 <body class="bg-gray-100 min-h-screen p-8">
     <div class="max-w-3xl mx-auto">

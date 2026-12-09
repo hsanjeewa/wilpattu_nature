@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@source "../../index.php";
+@source "../../config.php";
+@source "../../includes/**/*.php";
+@source "../../pages/**/*.php";
+@source "../../api/**/*.php";
+@source "../../tests/**/*.php";
+@source "../../assets/js/**/*.js";
+
+@theme {
+    --color-primary: #E5A935;
+    --color-primary-dark: #D49A2E;
+    --color-primary-light: #F5C94C;
+    --color-dark-green: #1E3A2F;
+    --color-dark-green-light: #2A4A3C;
+    --color-dark-brown: #2D2419;
+    --color-cream: #F5F0E8;
+    --color-cream-dark: #E8E0D4;
+    --color-orange-accent: #9A5B21;
+    --font-playfair: "Playfair Display", serif;
+    --font-inter: "Inter", sans-serif;
+}
+
+@layer base {
+    [x-cloak] {
+        display: none !important;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #2D2419;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #E5A935;
+        border-radius: 4px;
+    }
+}
+
+@layer components {
+    .fade-in {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .fade-in.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .hero-overlay {
+        background: linear-gradient(to bottom, rgba(30, 58, 47, 0.4) 0%, rgba(30, 58, 47, 0.6) 100%);
+    }
+
+    .package-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .package-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .gallery-item {
+        overflow: hidden;
+    }
+
+    .gallery-item img {
+        transition: transform 0.5s ease;
+    }
+
+    .gallery-item:hover img {
+        transform: scale(1.05);
+    }
+
+    .btn-primary {
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        background-color: #D49A2E;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline {
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline:hover {
+        background-color: rgba(229, 169, 53, 0.1);
+    }
+}
