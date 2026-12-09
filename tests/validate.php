@@ -559,7 +559,55 @@ $validator->test(
     'display_errors must be off in production'
 );
 
-// Test 11: Structured Data (JSON-LD) - home page only
+// Test 11: Form Accessibility - every control in the contact section has an
+// associated label (for/id pair or aria-label), so screen readers and PSI
+// label/select-name audits pass.
+echo "\n--- Form Accessibility ---\n";
+
+preg_match('/<section id="contact".*?<\/section>/s', $homeHtml, $contactSection);
+$contactHtml = $contactSection[0] ?? '';
+
+$unlabelledControls = [];
+if ($contactHtml !== '') {
+    preg_match_all('/<(input|select|textarea)\b[^>]*>/i', $contactHtml, $controlMatches, PREG_SET_ORDER);
+    $labelFors = [];
+    preg_match_all('/<label\b[^>]*\bfor="([^"]*)"/i', $contactHtml, $forMatches);
+    foreach ($forMatches[1] as $forValue) {
+        $labelFors[] = $forValue;
+    }
+
+    foreach ($controlMatches as $controlMatch) {
+        $tag = $controlMatch[0];
+        $tagName = strtolower($controlMatch[1]);
+
+        // Hidden inputs (e.g. the CSRF token) are not user-facing controls.
+        if ($tagName === 'input' && preg_match('/\btype="hidden"/i', $tag)) {
+            continue;
+        }
+        // Submit buttons are named by their visible text.
+        if ($tagName === 'input' && preg_match('/\btype="submit"/i', $tag)) {
+            continue;
+        }
+
+        $hasAriaLabel = preg_match('/\baria-label="[^"]+"/i', $tag) === 1;
+        $id = preg_match('/\bid="([^"]*)"/', $tag, $idMatch) ? $idMatch[1] : null;
+        $hasLabelForId = $id !== null && in_array($id, $labelFors, true);
+
+        if (!$hasAriaLabel && !$hasLabelForId) {
+            $unlabelledControls[] = "<$tagName>" . ($id !== null ? " (id: $id)" : ' (no id)');
+        }
+    }
+} else {
+    $unlabelledControls[] = 'contact section not found in rendered home page';
+}
+
+$validator->test(
+    'Booking Form Controls Have Associated Labels',
+    empty($unlabelledControls),
+    'Controls without a label: ' . implode('; ', $unlabelledControls)
+);
+
+// Test 12: Structured Data (JSON-LD) - home page only
 // The home page must describe the business as a LocalBusiness and a
 // TouristAttraction (@graph, cross-referenced by @id). Self-serving
 // aggregateRating markup is deliberately forbidden (manual-penalty risk).
