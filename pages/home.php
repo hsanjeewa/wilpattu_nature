@@ -74,9 +74,6 @@ include __DIR__ . '/../includes/header.php';
 <!-- Hero Section -->
 <?php include __DIR__ . '/partials/hero.php'; ?>
 
-<!-- Trust / Proof Strip -->
-<?php include __DIR__ . '/partials/trust-strip.php'; ?>
-
 <!-- Why Choose Us Section -->
 <?php include __DIR__ . '/partials/why-choose-us.php'; ?>
 
@@ -91,6 +88,9 @@ include __DIR__ . '/../includes/header.php';
 
 <!-- Contact / Booking Section -->
 <?php include __DIR__ . '/partials/contact.php'; ?>
+
+<!-- Trust / Proof Strip -->
+<?php include __DIR__ . '/partials/trust-strip.php'; ?>
 
 <!-- WebMCP: register the create_booking_request tool for AI-capable browsers.
      Deferred, fully feature-detected; a no-op everywhere else (ticket #21). -->
