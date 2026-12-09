@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/functions.php';
 $pageTitle = SITE_NAME . ' | Sri Lanka\'s Premier Wildlife Experience';
 $pageDescription = 'Book a Wilpattu safari with expert naturalists. Half-day, full-day and night safaris in Sri Lanka\'s largest national park - 90%+ leopard sighting rate.';
 $pageCanonical = '/';
+$heroImageSrc = image('hero/hero-elephant.webp');
 $pageOgImage = file_exists(__DIR__ . '/../assets/images/og-image.jpg')
     ? canonicalUrl('/assets/images/og-image.jpg')
     : canonicalUrl('/assets/images/hero/hero-elephant.webp');

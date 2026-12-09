@@ -52,10 +52,10 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
     <?php endif; ?>
     
     <!-- Hero image preload: only the home page renders the hero, so only
-         it pays for the early fetch. Href goes through image() so the
-         preloaded URL always matches the URL the hero <img> is served. -->
-    <?php if (isPage('home')): ?>
-    <link rel="preload" as="image" href="<?php echo image('hero/hero-elephant.webp'); ?>">
+         it pays for the early fetch. Home sets $heroImageSrc once and the
+         preload reuses that same resolved URL. -->
+    <?php if (isPage('home') && !empty($heroImageSrc)): ?>
+    <link rel="preload" as="image" href="<?php echo e($heroImageSrc); ?>">
     <?php endif; ?>
     
     <!-- Open Graph -->
