@@ -174,7 +174,7 @@ addTest('Database Writable', is_writable(dirname(DB_PATH)) || is_writable(DB_PAT
                             </span>
                         </div>
                         <?php if ($test['message']): ?>
-                            <span class="text-sm <?php echo $test['status'] === 'fail' ? 'text-red-600' : 'text-gray-500'; ?>">
+                            <span class="text-sm <?php echo $test['status'] === 'fail' ? 'text-red-600' : 'text-gray-600'; ?>">
                                 <?php echo htmlspecialchars($test['message']); ?>
                             </span>
                         <?php endif; ?>

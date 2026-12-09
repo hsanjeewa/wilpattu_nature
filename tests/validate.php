@@ -844,6 +844,75 @@ $validator->test(
     'The floating WhatsApp <a> must have a non-empty aria-label describing the WhatsApp chat action'
 );
 
+// Test 12c: Text Contrast Tokens (WCAG AA; ticket #19) - the orange-accent
+// theme token must be dark enough to pass >= 4.5:1 on cream (#F5F0E8) and on
+// white, and no text-gray-500 may remain on light backgrounds in rendered
+// page HTML. Assertions run against rendered home page HTML.
+echo "\n--- Text Contrast Tokens ---\n";
+
+/**
+ * WCAG 2.x relative luminance for a #RRGGBB colour.
+ */
+function wcagLuminance($hex) {
+    $hex = ltrim($hex, '#');
+    $channel = function($i) {
+        $c = hexdec(substr($GLOBALS['__wcag_hex'], $i * 2, 2)) / 255;
+        return $c <= 0.03928 ? $c / 12.92 : pow(($c + 0.055) / 1.055, 2.4);
+    };
+    $GLOBALS['__wcag_hex'] = $hex;
+    return 0.2126 * $channel(0) + 0.7152 * $channel(1) + 0.0722 * $channel(2);
+}
+
+/**
+ * WCAG contrast ratio between two #RRGGBB colours.
+ */
+function wcagContrast($hexA, $hexB) {
+    $la = wcagLuminance($hexA);
+    $lb = wcagLuminance($hexB);
+    if ($la < $lb) {
+        [$la, $lb] = [$lb, $la];
+    }
+    return ($la + 0.05) / ($lb + 0.05);
+}
+
+$oldOrangeHex = '#C97C3B';
+$newOrangeHex = '#9A5B21';
+$orangeToken = firstMatch('/\'orange-accent\':\s*\'(#[0-9A-Fa-f]{6})\'/', $homeHtml);
+
+$validator->test(
+    'Orange Accent Token Replaced',
+    $orangeToken !== null
+        && strtoupper($orangeToken) === strtoupper($newOrangeHex)
+        && stripos($homeHtml, $oldOrangeHex) === false
+        && stripos($galleryHtml, $oldOrangeHex) === false,
+    "Tailwind config must set orange-accent to $newOrangeHex and no longer contain $oldOrangeHex (found: " . ($orangeToken ?: 'none') . ")"
+);
+
+if ($orangeToken !== null) {
+    $creamContrast = wcagContrast($orangeToken, '#F5F0E8');
+    $whiteContrast = wcagContrast($orangeToken, '#FFFFFF');
+    $validator->test(
+        'Orange Accent Passes WCAG AA On Cream And White',
+        $creamContrast >= 4.5 && $whiteContrast >= 4.5,
+        sprintf(
+            'orange-accent %s must reach >= 4.5:1 on cream #F5F0E8 and white (computed: %.2f:1 on cream, %.2f:1 on white)',
+            $orangeToken,
+            $creamContrast,
+            $whiteContrast
+        )
+    );
+} else {
+    $validator->test('Orange Accent Passes WCAG AA On Cream And White', false, 'orange-accent token not found in rendered Tailwind config');
+}
+
+$homeGray500Count = substr_count($homeHtml, 'text-gray-500');
+$galleryGray500Count = substr_count($galleryHtml, 'text-gray-500');
+$validator->test(
+    'No text-gray-500 On Light Backgrounds',
+    $homeGray500Count === 0 && $galleryGray500Count === 0,
+    "text-gray-500 must be gone from rendered light-background page HTML (home: $homeGray500Count, gallery: $galleryGray500Count occurrences)"
+);
+
 // Test 12: Structured Data (JSON-LD) - home page only
 // The home page must describe the business as a LocalBusiness and a
 // TouristAttraction (@graph, cross-referenced by @id). Self-serving

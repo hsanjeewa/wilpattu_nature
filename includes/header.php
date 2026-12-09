@@ -108,7 +108,7 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
                         'dark-brown': '#2D2419',
                         cream: '#F5F0E8',
                         'cream-dark': '#E8E0D4',
-                        'orange-accent': '#C97C3B',
+                        'orange-accent': '#9A5B21',
                     },
                     fontFamily: {
                         'playfair': ['Playfair Display', 'serif'],
