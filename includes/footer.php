@@ -118,7 +118,7 @@ $footerLinks = getFooterLinks();
             <a href="<?php echo whatsappUrl('Hello! I\'m interested in booking a Wilpattu safari. Please share details.'); ?>"
         target="_blank"
         aria-label="Chat with us on WhatsApp"
-        class="fixed bottom-6 right-6 z-50 group hidden md:block"
+        class="fixed bottom-24 right-6 md:bottom-6 z-50 group"
         x-data="{ showTooltip: false }"
         @mouseenter="showTooltip = true"
        @mouseleave="showTooltip = false">
