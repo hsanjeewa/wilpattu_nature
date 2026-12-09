@@ -140,11 +140,6 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
                     Book Now
                 </a>
 
-                <a href="<?php echo whatsappUrl('Hi, I want to book a Wilpattu safari. Please share available dates and packages.'); ?>" target="_blank" rel="noopener" aria-label="Book a Wilpattu safari on WhatsApp" class="hidden lg:inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2.5 rounded-lg transition-all duration-300 hover:-translate-y-0.5 ml-3">
-                    <i data-lucide="message-circle" class="w-4 h-4"></i>
-                    WhatsApp
-                </a>
-                
                 <!-- Mobile Menu Button -->
                 <button @click="mobileMenuOpen = !mobileMenuOpen"
                         class="md:hidden text-white p-2"
