@@ -16,7 +16,7 @@ define('DB_PATH', __DIR__ . '/database/wilpattu.db');
 // Site configuration
 if (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) {
     // Fallback for CLI/cron contexts where HTTP_HOST is not defined
-    define('SITE_URL', 'https://wilsafari.com');
+    define('SITE_URL', 'https://www.wilpattunature.lk');
 } else {
     $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? null) == 443;
     $scheme = $isSecure ? 'https://' : 'http://';
@@ -45,11 +45,11 @@ define('ADDRESS', 'Wilpattu National Park, North Western Province, Sri Lanka');
 define('WHATSAPP_NUMBER', '+94711833590');
 
 // SMTP Configuration for email notifications
-define('SMTP_HOST', env('SMTP_HOST', 'mail.wilsafari.com'));
+define('SMTP_HOST', env('SMTP_HOST', 'mail.wilpattunature.lk'));
 define('SMTP_PORT', (int) env('SMTP_PORT', '465'));
 define('SMTP_USERNAME', env('SMTP_USERNAME', ''));
 define('SMTP_PASSWORD', env('SMTP_PASSWORD', ''));
-define('SMTP_FROM_EMAIL', env('SMTP_FROM_EMAIL', 'booking@wilsafari.com'));
+define('SMTP_FROM_EMAIL', env('SMTP_FROM_EMAIL', 'booking@wilpattunature.lk'));
 define('SMTP_FROM_NAME', env('SMTP_FROM_NAME', 'Wilpattu Nature'));
 define('BOOKING_RECIPIENT', env('BOOKING_RECIPIENT', 'booking@wilpattunature.lk'));
 define('BOOKING_BCC', env('BOOKING_BCC', ''));
