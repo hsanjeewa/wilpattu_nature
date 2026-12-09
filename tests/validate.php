@@ -266,6 +266,50 @@ $validator->test(
     'image() should return .webp input unchanged'
 );
 
+// Test 6c: Right-sized assets (ticket #15)
+echo "\n--- Right-sized Assets ---\n";
+$logoPath = __DIR__ . '/../assets/images/logo.png';
+if (file_exists($logoPath)) {
+    $logoInfo = getimagesize($logoPath);
+    $validator->test(
+        'Logo dimensions (longest edge <= 256px)',
+        max($logoInfo[0], $logoInfo[1]) <= 256,
+        "logo.png is {$logoInfo[0]}x{$logoInfo[1]}; longest edge must be <= 256px"
+    );
+    $logoBytes = filesize($logoPath);
+    $validator->test(
+        'Logo file size (<= 20KB)',
+        $logoBytes <= 20 * 1024,
+        'logo.png is ' . round($logoBytes / 1024, 1) . 'KB; must be <= 20KB'
+    );
+}
+
+$packageWebps = [
+    'assets/images/packages/package-half-day.webp',
+    'assets/images/packages/package-full-day.webp',
+    'assets/images/packages/package-extended.webp',
+    'assets/images/packages/package-night.webp',
+    'assets/images/packages/package-ruins.webp'
+];
+foreach ($packageWebps as $packageWebp) {
+    $packagePath = __DIR__ . '/../' . $packageWebp;
+    if (!file_exists($packagePath)) {
+        continue; // existence already covered by the Image tests above
+    }
+    $packageInfo = getimagesize($packagePath);
+    $validator->test(
+        "Package image width <= 800px: " . basename($packageWebp),
+        $packageInfo[0] <= 800,
+        basename($packageWebp) . " is {$packageInfo[0]}px wide; must be <= 800px"
+    );
+    $packageBytes = filesize($packagePath);
+    $validator->test(
+        "Package image size <= 150KB: " . basename($packageWebp),
+        $packageBytes <= 150 * 1024,
+        basename($packageWebp) . ' is ' . round($packageBytes / 1024, 1) . 'KB; must be <= 150KB'
+    );
+}
+
 // Test 7: File Permissions
 echo "\n--- File Permissions ---\n";
 $validator->test(
