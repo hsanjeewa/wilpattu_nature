@@ -91,8 +91,9 @@ $packages = $db->getPackages();
                     <!-- Name & Email Row -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Full Name</label>
+                            <label for="booking-name" class="block text-gray-700 text-sm font-medium mb-2">Full Name</label>
                             <input type="text" 
+                                   id="booking-name"
                                    x-model="form.name" 
                                    @blur="validateField('name')"
                                    class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
@@ -101,8 +102,9 @@ $packages = $db->getPackages();
                             <p x-show="errors.name" x-text="errors.name" class="text-red-500 text-xs mt-1" x-cloak></p>
                         </div>
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Email Address</label>
+                            <label for="booking-email" class="block text-gray-700 text-sm font-medium mb-2">Email Address</label>
                             <input type="email" 
+                                   id="booking-email"
                                    x-model="form.email" 
                                    @blur="validateField('email')"
                                    class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
@@ -115,8 +117,9 @@ $packages = $db->getPackages();
                     <!-- Date & Guests Row -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Preferred Date</label>
+                            <label for="booking-date" class="block text-gray-700 text-sm font-medium mb-2">Preferred Date</label>
                             <input type="date" 
+                                   id="booking-date"
                                    x-model="form.date" 
                                    @blur="validateField('date')"
                                    class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
@@ -124,8 +127,9 @@ $packages = $db->getPackages();
                             <p x-show="errors.date" x-text="errors.date" class="text-red-500 text-xs mt-1" x-cloak></p>
                         </div>
                         <div>
-                            <label class="block text-gray-700 text-sm font-medium mb-2">Number of Guests</label>
+                            <label for="booking-guests" class="block text-gray-700 text-sm font-medium mb-2">Number of Guests</label>
                             <input type="number" 
+                                   id="booking-guests"
                                    x-model="form.guests" 
                                    min="1" 
                                    max="20"
@@ -136,8 +140,9 @@ $packages = $db->getPackages();
                     
                     <!-- Package Selection -->
                     <div>
-                        <label class="block text-gray-700 text-sm font-medium mb-2">Select Package (Optional)</label>
-                        <select x-model="form.package_id" 
+                        <label for="booking-package" class="block text-gray-700 text-sm font-medium mb-2">Select Package (Optional)</label>
+                        <select id="booking-package" 
+                                x-model="form.package_id" 
                                 class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white">
                             <option value="">Choose a package...</option>
                             <?php foreach ($packages as $package): ?>
@@ -148,8 +153,9 @@ $packages = $db->getPackages();
                     
                     <!-- Message -->
                     <div>
-                        <label class="block text-gray-700 text-sm font-medium mb-2">Message (Optional)</label>
-                        <textarea x-model="form.message" 
+                        <label for="booking-message" class="block text-gray-700 text-sm font-medium mb-2">Message (Optional)</label>
+                        <textarea id="booking-message" 
+                                  x-model="form.message" 
                                   rows="4"
                                   class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none"
                                   placeholder="Tell us about your safari preferences..."></textarea>
@@ -185,7 +191,7 @@ $packages = $db->getPackages();
                         </div>
                     </div>
                     
-                    <p class="text-gray-500 text-sm text-center">
+                    <p class="text-gray-600 text-sm text-center">
                         We'll respond within 24 hours to confirm your booking.
                     </p>
                 </form>
@@ -262,40 +268,32 @@ function bookingForm() {
             
             this.submitting = true;
             
-            try {
-                const response = await fetch('api/booking.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        ...this.form,
-                        csrf_token: document.querySelector('input[name="csrf_token"]').value
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    this.success = true;
-                    this.form = {
-                        name: '',
-                        email: '',
-                        date: '',
-                        guests: 2,
-                        package_id: '',
-                        message: ''
-                    };
-                    lucide.createIcons();
-                } else {
-                    this.error = data.message || 'Something went wrong. Please try again.';
-                }
-            } catch (err) {
-                this.error = 'Network error. Please check your connection and try again.';
-            } finally {
+            const bookingFlow = window.BookingSubmitFlow;
+            if (!bookingFlow) {
+                this.error = 'Booking helper unavailable. Please refresh and try again.';
                 this.submitting = false;
                 lucide.createIcons();
+                return;
             }
+
+            const result = await bookingFlow.submit(this.form);
+
+            if (result.success) {
+                this.success = true;
+                this.form = {
+                    name: '',
+                    email: '',
+                    date: '',
+                    guests: 2,
+                    package_id: '',
+                    message: ''
+                };
+            } else {
+                this.error = result.message;
+            }
+
+            this.submitting = false;
+            lucide.createIcons();
         }
     }
 }

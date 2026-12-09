@@ -51,6 +51,14 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
     <link rel="canonical" href="<?php echo e($metaCanonical); ?>">
     <?php endif; ?>
     
+    <!-- Hero image preload: only the home page renders the hero, so only
+         it pays for the early fetch. Home sets $heroImageSrc once and the
+         preload reuses that same resolved URL. -->
+    <?php if (isPage('home') && !empty($heroImageSrc)): ?>
+    <link rel="preload" as="image" href="<?php echo e($heroImageSrc); ?>">
+    <script defer src="/assets/js/booking-submit.js"></script>
+    <?php endif; ?>
+    
     <!-- Open Graph -->
     <meta property="og:title" content="<?php echo e($ogTitle); ?>">
     <meta property="og:description" content="<?php echo e($ogDescription); ?>">
@@ -101,7 +109,7 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
                         'dark-brown': '#2D2419',
                         cream: '#F5F0E8',
                         'cream-dark': '#E8E0D4',
-                        'orange-accent': '#C97C3B',
+                        'orange-accent': '#9A5B21',
                     },
                     fontFamily: {
                         'playfair': ['Playfair Display', 'serif'],
@@ -112,11 +120,11 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
         }
     </script>
     
-    <!-- AlpineJS -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- AlpineJS (pinned; ticket #16) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"></script>
     
-    <!-- Lucide Icons (deferred; createIcons() runs on DOMContentLoaded, after deferred scripts) -->
-    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <!-- Lucide Icons (pinned + deferred; createIcons() runs on DOMContentLoaded, after deferred scripts; ticket #16) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     
     <!-- Custom Styles -->
     <style>
@@ -168,9 +176,10 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
             <div class="flex items-center justify-between h-20">
                 
                 <!-- Logo -->
+                <?php $logoImageSrc = image('logo.png'); ?>
                 <a href="/" class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center overflow-hidden">
-                        <img src="<?php echo image('logo.png'); ?>" alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/40?text=WN'">
+                        <img src="<?php echo $logoImageSrc; ?>"<?php echo imageSizeAttrs($logoImageSrc); ?> alt="Wilpattu Nature" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/40?text=WN'">
                     </div>
                     <span class="text-white font-playfair text-xl font-bold">Wilpattu Nature</span>
                 </a>
@@ -199,8 +208,9 @@ $ogImageAlt = $pageOgImageAlt ?? SITE_NAME;
                 </a>
                 
                 <!-- Mobile Menu Button -->
-                <button @click="mobileMenuOpen = !mobileMenuOpen" 
+                <button @click="mobileMenuOpen = !mobileMenuOpen"
                         class="md:hidden text-white p-2"
+                        aria-label="Toggle navigation menu"
                         x-data="{ mobileMenuOpen: false }">
                     <i data-lucide="menu" class="w-6 h-6" x-show="!mobileMenuOpen"></i>
                     <i data-lucide="x" class="w-6 h-6" x-show="mobileMenuOpen" x-cloak></i>

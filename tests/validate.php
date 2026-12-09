@@ -266,6 +266,72 @@ $validator->test(
     'image() should return .webp input unchanged'
 );
 
+// Test 6d: Hero preload stays aligned with the hero image source path.
+echo "\n--- Hero Preload Alignment ---\n";
+$homeSource = file_get_contents(__DIR__ . '/../pages/home.php');
+$headerSource = file_get_contents(__DIR__ . '/../includes/header.php');
+$heroSource = file_get_contents(__DIR__ . '/../pages/partials/hero.php');
+
+$validator->test(
+    'Home Assembles Hero Image Once',
+    substr_count($homeSource, "image('hero/hero-elephant.webp')") === 1,
+    'pages/home.php should resolve the hero image exactly once and share it with the head preload and hero render'
+);
+$validator->test(
+    'Header Reuses Shared Hero Image Source',
+    strpos($headerSource, '$heroImageSrc') !== false && strpos($headerSource, "image('hero/hero-elephant.webp')") === false,
+    'includes/header.php should reuse the shared hero image variable instead of resolving the image itself'
+);
+$validator->test(
+    'Hero Partial Reuses Shared Hero Image Source',
+    strpos($heroSource, '$heroImageSrc') !== false && strpos($heroSource, "image('hero/hero-elephant.webp')") === false,
+    'pages/partials/hero.php should reuse the shared hero image variable instead of resolving the image itself'
+);
+
+// Test 6c: Right-sized assets (ticket #15)
+echo "\n--- Right-sized Assets ---\n";
+$logoPath = __DIR__ . '/../assets/images/logo.png';
+if (file_exists($logoPath)) {
+    $logoInfo = getimagesize($logoPath);
+    $validator->test(
+        'Logo dimensions (longest edge <= 256px)',
+        max($logoInfo[0], $logoInfo[1]) <= 256,
+        "logo.png is {$logoInfo[0]}x{$logoInfo[1]}; longest edge must be <= 256px"
+    );
+    $logoBytes = filesize($logoPath);
+    $validator->test(
+        'Logo file size (<= 20KB)',
+        $logoBytes <= 20 * 1024,
+        'logo.png is ' . round($logoBytes / 1024, 1) . 'KB; must be <= 20KB'
+    );
+}
+
+$packageWebps = [
+    'assets/images/packages/package-half-day.webp',
+    'assets/images/packages/package-full-day.webp',
+    'assets/images/packages/package-extended.webp',
+    'assets/images/packages/package-night.webp',
+    'assets/images/packages/package-ruins.webp'
+];
+foreach ($packageWebps as $packageWebp) {
+    $packagePath = __DIR__ . '/../' . $packageWebp;
+    if (!file_exists($packagePath)) {
+        continue; // existence already covered by the Image tests above
+    }
+    $packageInfo = getimagesize($packagePath);
+    $validator->test(
+        "Package image width <= 800px: " . basename($packageWebp),
+        $packageInfo[0] <= 800,
+        basename($packageWebp) . " is {$packageInfo[0]}px wide; must be <= 800px"
+    );
+    $packageBytes = filesize($packagePath);
+    $validator->test(
+        "Package image size <= 150KB: " . basename($packageWebp),
+        $packageBytes <= 150 * 1024,
+        basename($packageWebp) . ' is ' . round($packageBytes / 1024, 1) . 'KB; must be <= 150KB'
+    );
+}
+
 // Test 7: File Permissions
 echo "\n--- File Permissions ---\n";
 $validator->test(
@@ -344,6 +410,23 @@ function firstMatch($pattern, $html) {
 $homeHtml = renderPage('home');
 $galleryHtml = renderPage('gallery');
 
+$homeHeroPreloadHref = firstMatch('/<link rel="preload" as="image" href="([^"]*)"/', $homeHtml);
+$homeHeroImageSrc = firstMatch('/<img src="([^"]*)"[^>]*fetchpriority="high"/', $homeHtml);
+$galleryHeroPreloadHref = firstMatch('/<link rel="preload" as="image" href="([^"]*)"/', $galleryHtml);
+
+$validator->test(
+    'Home Hero Preload Matches Hero Image',
+    $homeHeroPreloadHref !== null
+        && $homeHeroImageSrc !== null
+        && $homeHeroPreloadHref === $homeHeroImageSrc,
+    'Home preload href and hero image src must resolve to the same URL'
+);
+$validator->test(
+    'Gallery Omits Hero Preload',
+    $galleryHeroPreloadHref === null,
+    'Gallery page must not preload the home hero image'
+);
+
 // Per-page meta descriptions: present, unique, keyword-aware, sane length
 $homeDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $homeHtml);
 $galleryDescription = firstMatch('/<meta name="description" content="([^"]*)"/', $galleryHtml);
@@ -414,12 +497,45 @@ $validator->test(
     'Home and Gallery render identical Open Graph fields'
 );
 
-// Lucide icon library must not block rendering
-$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/unpkg\.com\/lucide[^"]*"[^>]*>)/', $homeHtml);
+// Third-party scripts are pinned to exact versions on cdn.jsdelivr.net (ticket #16)
+$scriptSrcsPattern = '/<script[^>]*src="([^"]*)"/';
+preg_match_all($scriptSrcsPattern, $homeHtml, $homeScripts);
+preg_match_all($scriptSrcsPattern, $galleryHtml, $galleryScripts);
+$allScriptSrcs = array_merge($homeScripts[1], $galleryScripts[1]);
+
 $validator->test(
-    'Lucide Script Deferred',
-    $lucideTag !== null && strpos($lucideTag, 'defer') !== false,
-    'Lucide script tag is missing or loads without defer'
+    'No Floating Script Versions',
+    count(array_filter($allScriptSrcs, function ($src) {
+        return stripos($src, 'latest') !== false || stripos($src, 'unpkg.com') !== false;
+    })) === 0,
+    'A script URL still contains "latest" or "unpkg.com" (found: ' . implode(', ', array_filter($allScriptSrcs, function ($src) {
+        return stripos($src, 'latest') !== false || stripos($src, 'unpkg.com') !== false;
+    })) . ')'
+);
+
+$alpineTag = firstMatch('/(<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/alpinejs@[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'AlpineJS Pinned To Exact Version',
+    $alpineTag !== null
+        && preg_match('/^https:\/\/cdn\.jsdelivr\.net\/npm\/alpinejs@3\.17\.6\/dist\/cdn\.min\.js$/', firstMatch('/src="([^"]*)"/', $alpineTag)) === 1
+        && strpos($alpineTag, 'defer') !== false,
+    'AlpineJS must load deferred from https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js (found: ' . ($alpineTag ?: 'none') . ')'
+);
+
+$lucideTag = firstMatch('/(<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/lucide@[^"]*"[^>]*>)/', $homeHtml);
+$validator->test(
+    'Lucide Pinned To Exact Version',
+    $lucideTag !== null
+        && preg_match('/^https:\/\/cdn\.jsdelivr\.net\/npm\/lucide@1\.89\.0\/dist\/umd\/lucide\.min\.js$/', firstMatch('/src="([^"]*)"/', $lucideTag)) === 1
+        && strpos($lucideTag, 'defer') !== false,
+    'Lucide must load deferred from https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js (found: ' . ($lucideTag ?: 'none') . ')'
+);
+
+$validator->test(
+    'Lucide Icons Still Rendered',
+    preg_match_all('/data-lucide="([^"]*)"/', $homeHtml, $homeIcons) > 0
+        && preg_match_all('/data-lucide="([^"]*)"/', $galleryHtml, $galleryIcons) > 0,
+    'data-lucide icon placeholders must still render on home and gallery pages'
 );
 
 // Google Search Console verification placeholder (owner pastes token in config.php)
@@ -530,6 +646,183 @@ $validator->test(
     'sitemap.xml must list the canonical Home and Gallery URLs'
 );
 
+// llms.txt should be served at the site root as a static file, following the
+// llmstxt.org convention (H1, blockquote summary, H2 sections), so AI
+// assistants can accurately describe and quote the site's offerings.
+$llmsTxt = file_exists(__DIR__ . '/../llms.txt') ? file_get_contents(__DIR__ . '/../llms.txt') : false;
+$validator->test(
+    'llms.txt Exists',
+    $llmsTxt !== false,
+    'llms.txt must exist at the site root (static file, robots.txt precedent)'
+);
+$validator->test(
+    'llms.txt Starts With H1',
+    $llmsTxt !== false && preg_match('/^\s*#\s+\S/', $llmsTxt) === 1,
+    'llms.txt must begin with an H1 site name'
+);
+$validator->test(
+    'llms.txt Has Blockquote Summary',
+    $llmsTxt !== false && preg_match('/^>\s+\S/m', $llmsTxt) === 1,
+    'llms.txt must contain a blockquote summary of the operator'
+);
+
+$llmsMissingPackages = [];
+foreach (($packages ?? []) as $package) {
+    if (stripos($llmsTxt, $package['name']) === false
+        || stripos($llmsTxt, $package['duration']) === false
+        || stripos($llmsTxt, formatPrice($package['price'])) === false) {
+        $llmsMissingPackages[] = $package['name'];
+    }
+}
+$validator->test(
+    'llms.txt Lists Every Package',
+    $llmsTxt !== false && count($llmsMissingPackages) === 0,
+    'llms.txt must list every Safari Package by name with duration and per-person price; missing: ' . implode(', ', $llmsMissingPackages)
+);
+$validator->test(
+    'llms.txt Lists Both Canonical Pages',
+    $llmsTxt !== false
+        && strpos($llmsTxt, 'https://www.wilpattunature.lk/') !== false
+        && strpos($llmsTxt, 'https://www.wilpattunature.lk/gallery') !== false,
+    'llms.txt must link both canonical page URLs (home and gallery)'
+);
+$validator->test(
+    'llms.txt Lists Booking Channels',
+    $llmsTxt !== false
+        && stripos($llmsTxt, PHONE_PRIMARY) !== false
+        && stripos($llmsTxt, EMAIL_PRIMARY) !== false
+        && stripos($llmsTxt, 'wa.me/94711833590') !== false
+        && stripos($llmsTxt, 'Hunuwilagama') !== false
+        && stripos($llmsTxt, 'Eluwankulama') !== false,
+    'llms.txt must include phone, email, WhatsApp link, and both Entrances'
+);
+
+// Booking submission flow (ticket #24): the contact form and WebMCP tool
+// should share one helper so endpoint, payload, CSRF handling, and response
+// parsing stay in one place.
+$bookingHelperPath = __DIR__ . '/../assets/js/booking-submit.js';
+$bookingHelperJs = file_exists($bookingHelperPath) ? file_get_contents($bookingHelperPath) : false;
+$contactBookingSource = file_get_contents(__DIR__ . '/../pages/partials/contact.php');
+
+$bookingHelperTag = null;
+preg_match_all('/<script[^>]*>/', $homeHtml, $homeScriptTags);
+foreach ($homeScriptTags[0] as $tag) {
+    if (stripos($tag, 'booking-submit.js') !== false) {
+        $bookingHelperTag = $tag;
+    }
+}
+
+$validator->test(
+    'Shared Booking Helper File Exists',
+    $bookingHelperJs !== false,
+    'assets/js/booking-submit.js must exist and define the shared booking submit helper'
+);
+$validator->test(
+    'Home Emits Shared Booking Helper',
+    $bookingHelperTag !== null,
+    'Home page must emit the shared booking submit helper'
+);
+$validator->test(
+    'Gallery Omits Shared Booking Helper',
+    stripos($galleryHtml, 'booking-submit.js') === false,
+    'Gallery page must not emit the home-only booking helper'
+);
+$validator->test(
+    'Shared Booking Helper Handles Endpoint',
+    $bookingHelperJs !== false && strpos($bookingHelperJs, 'api/booking.php') !== false,
+    'The shared helper must own the booking endpoint'
+);
+$validator->test(
+    'Shared Booking Helper Handles CSRF',
+    $bookingHelperJs !== false && strpos($bookingHelperJs, 'csrf_token') !== false,
+    'The shared helper must own the CSRF token handling'
+);
+$validator->test(
+    'Contact Form References Shared Booking Helper',
+    $contactBookingSource !== false && strpos($contactBookingSource, 'BookingSubmitFlow') !== false,
+    'pages/partials/contact.php must call the shared booking submit helper'
+);
+$validator->test(
+    'Contact Form Does Not Duplicate Endpoint Or CSRF Handling',
+    $contactBookingSource !== false
+        && strpos($contactBookingSource, 'api/booking.php') === false
+        && strpos($contactBookingSource, 'csrf_token') === false,
+    'pages/partials/contact.php should not duplicate the booking endpoint or CSRF handling'
+);
+
+// WebMCP: an experimental Chrome API that lets an AI agent in the browser
+// submit a Booking Request conversationally (ticket #21). The registration
+// script is external, deferred, and emitted on the home page only; browsers
+// without the API must see zero change (no registration, no console errors).
+// The API shape is in flux (navigator.modelContext was renamed to
+// document.modelContext in Chrome 150), so the guard below pins the
+// feature-detection pattern rather than any specific browser version.
+$webmcpScriptPath = __DIR__ . '/../assets/js/webmcp-booking.js';
+$webmcpJs = file_exists($webmcpScriptPath) ? file_get_contents($webmcpScriptPath) : false;
+
+$validator->test(
+    'WebMCP Script File Exists',
+    $webmcpJs !== false,
+    'assets/js/webmcp-booking.js must exist (vanilla JS, no dependencies)'
+);
+
+$webmcpTag = null;
+preg_match_all('/<script[^>]*>/', $homeHtml, $homeScriptTags);
+foreach ($homeScriptTags[0] as $tag) {
+    if (stripos($tag, 'webmcp-booking.js') !== false) {
+        $webmcpTag = $tag;
+    }
+}
+
+$validator->test(
+    'Home Emits WebMCP Script',
+    $webmcpTag !== null,
+    'Home page must emit the WebMCP registration script'
+);
+$validator->test(
+    'WebMCP Script Is Deferred',
+    $webmcpTag !== null && preg_match('/\bdefer\b/', $webmcpTag) === 1,
+    'WebMCP registration script must load with defer and never block rendering'
+);
+$validator->test(
+    'Gallery Omits WebMCP Script',
+    stripos($galleryHtml, 'webmcp') === false,
+    'Gallery page must not emit the WebMCP registration script'
+);
+$validator->test(
+    'WebMCP Guard Feature-Detects API',
+    $webmcpJs !== false
+        && preg_match('/[\'"]modelContext[\'"]\s+in\s+document/', $webmcpJs) === 1,
+    'Script must existence-check the experimental API before registering anything'
+);
+$validator->test(
+    'WebMCP References Shared Booking Helper',
+    $webmcpJs !== false && strpos($webmcpJs, 'BookingSubmitFlow') !== false,
+    'Tool handler must call the shared booking submit helper'
+);
+$validator->test(
+    'WebMCP Does Not Duplicate Endpoint Or CSRF Handling',
+    $webmcpJs !== false
+        && strpos($webmcpJs, 'api/booking.php') === false
+        && strpos($webmcpJs, 'csrf_token') === false,
+    'WebMCP submit flow should not duplicate the booking endpoint or CSRF handling'
+);
+$validator->test(
+    'WebMCP Guests Use Integer Semantics',
+    $webmcpJs !== false && preg_match("/guests:\\s*\\{\\s*type:\\s*'integer'/s", $webmcpJs) === 1,
+    'guests must be declared as an integer input in the WebMCP schema'
+);
+$validator->test(
+    'WebMCP Package Uses Integer Semantics',
+    $webmcpJs !== false && preg_match("/package_id:\\s*\\{\\s*type:\\s*'integer'/s", $webmcpJs) === 1,
+    'package_id must be declared as an integer input in the WebMCP schema'
+);
+$validator->test(
+    'WebMCP Required Fields Are Exact',
+    $webmcpJs !== false && preg_match("/required:\\s*\\['name',\\s*'email',\\s*'date',\\s*'guests'\\]/", $webmcpJs) === 1,
+    'WebMCP required fields must be exactly name/email/date/guests'
+);
+
 // Deployment guardrails: redirects and access blocks should be codified in .htaccess.
 $htaccess = file_get_contents(__DIR__ . '/../.htaccess');
 $validator->test(
@@ -559,7 +852,233 @@ $validator->test(
     'display_errors must be off in production'
 );
 
-// Test 11: Structured Data (JSON-LD) - home page only
+// Image loading priority & dimensions (ticket #14): below-fold Safari
+// Package cards lazy-load with async decoding, the hero photograph is
+// prioritized (fetchpriority + preload) and never competes with lazy
+// images, and every content image carries explicit width/height matching
+// its intrinsic dimensions so layout cannot shift.
+echo "\n--- Image Loading & Dimensions ---\n";
+
+$heroImageUrl = image('hero/hero-elephant.webp');
+
+$validator->test(
+    'Hero Image Preload In Head',
+    preg_match('/<link rel="preload" as="image" href="' . preg_quote($heroImageUrl, '/') . '"/', $homeHtml) === 1,
+    'Home <head> must contain <link rel="preload" as="image"> for ' . $heroImageUrl
+);
+
+preg_match('/<img\b[^>]*src="' . preg_quote($heroImageUrl, '/') . '"[^>]*>/', $homeHtml, $heroImgMatches);
+$heroImgTag = $heroImgMatches[0] ?? '';
+$validator->test(
+    'Hero Image Prioritized',
+    strpos($heroImgTag, 'fetchpriority="high"') !== false,
+    'Hero <img> must render fetchpriority="high"'
+);
+
+preg_match_all('/<img\b[^>]*src="assets\/images\/packages\/[^"]+"[^>]*>/', $homeHtml, $packageImgMatches);
+$packageImgTags = $packageImgMatches[0] ?? [];
+$packageImgLazy = array_filter($packageImgTags, function ($tag) {
+    return strpos($tag, 'loading="lazy"') !== false && strpos($tag, 'decoding="async"') !== false;
+});
+$validator->test(
+    'Package Card Images Lazy-Load',
+    count($packageImgTags) >= 5 && count($packageImgLazy) === count($packageImgTags),
+    'Every Safari Package card <img> must render loading="lazy" and decoding="async" (found ' . count($packageImgLazy) . ' of ' . count($packageImgTags) . ')'
+);
+
+// Every content image on the home page (hero, package cards,
+// Gallery-featured, logo) carries width/height equal to the intrinsic
+// size of the file the src actually resolves to.
+preg_match_all('/<img\b[^>]*src="(assets\/images\/[^"]+)"[^>]*>/', $homeHtml, $contentImgMatches);
+$imagesMissingDims = [];
+$imagesWithWrongDims = [];
+foreach ($contentImgMatches[0] as $index => $imgTag) {
+    $imgSrc = $contentImgMatches[1][$index];
+    if (!preg_match('/width="(\d+)"[^>]*height="(\d+)"/', $imgTag, $dimMatches)) {
+        $imagesMissingDims[] = $imgSrc;
+        continue;
+    }
+    $imgFile = realpath(__DIR__ . '/../' . $imgSrc);
+    $intrinsic = $imgFile ? getimagesize($imgFile) : false;
+    if ($intrinsic === false || (int) $dimMatches[1] !== $intrinsic[0] || (int) $dimMatches[2] !== $intrinsic[1]) {
+        $imagesWithWrongDims[] = $imgSrc;
+    }
+}
+$validator->test(
+    'Content Images Have Intrinsic Dimensions',
+    count($contentImgMatches[0]) >= 14 && count($imagesMissingDims) === 0 && count($imagesWithWrongDims) === 0,
+    'Content images missing width/height: ' . implode(', ', $imagesMissingDims)
+        . '; dimensions not matching intrinsic size: ' . implode(', ', $imagesWithWrongDims)
+);
+
+// Test 12a: Form Accessibility - every control in the contact section has an
+// associated label (for/id pair or aria-label), so screen readers and PSI
+// label/select-name audits pass.
+echo "\n--- Form Accessibility ---\n";
+
+preg_match('/<section id="contact".*?<\/section>/s', $homeHtml, $contactSection);
+$contactHtml = $contactSection[0] ?? '';
+
+$unlabelledControls = [];
+if ($contactHtml !== '') {
+    preg_match_all('/<(input|select|textarea)\b[^>]*>/i', $contactHtml, $controlMatches, PREG_SET_ORDER);
+    $labelFors = [];
+    preg_match_all('/<label\b[^>]*\bfor="([^"]*)"/i', $contactHtml, $forMatches);
+    foreach ($forMatches[1] as $forValue) {
+        $labelFors[] = $forValue;
+    }
+
+    foreach ($controlMatches as $controlMatch) {
+        $tag = $controlMatch[0];
+        $tagName = strtolower($controlMatch[1]);
+
+        // Hidden inputs (e.g. the CSRF token) are not user-facing controls.
+        if ($tagName === 'input' && preg_match('/\btype="hidden"/i', $tag)) {
+            continue;
+        }
+        // Submit buttons are named by their visible text.
+        if ($tagName === 'input' && preg_match('/\btype="submit"/i', $tag)) {
+            continue;
+        }
+
+        $hasAriaLabel = preg_match('/\baria-label="[^"]+"/i', $tag) === 1;
+        $id = preg_match('/\bid="([^"]*)"/', $tag, $idMatch) ? $idMatch[1] : null;
+        $hasLabelForId = $id !== null && in_array($id, $labelFors, true);
+
+        if (!$hasAriaLabel && !$hasLabelForId) {
+            $unlabelledControls[] = "<$tagName>" . ($id !== null ? " (id: $id)" : ' (no id)');
+        }
+    }
+} else {
+    $unlabelledControls[] = 'contact section not found in rendered home page';
+}
+
+$validator->test(
+    'Booking Form Controls Have Associated Labels',
+    empty($unlabelledControls),
+    'Controls without a label: ' . implode('; ', $unlabelledControls)
+);
+
+// Test 12b: Icon-Only Controls Have Accessible Names - the mobile menu
+// button and the six icon-only anchors (five footer socials + floating
+// WhatsApp) must each carry a non-empty aria-label, so PSI button-name and
+// link-name audits pass. Assertions run against rendered home page HTML.
+echo "\n--- Icon-Only Control Names ---\n";
+
+// Mobile menu toggle: the only <button> wired to mobileMenuOpen.
+preg_match('/<button\b[^>]*@click="mobileMenuOpen[^"]*"[^>]*>/i', $homeHtml, $menuButtonMatch);
+$validator->test(
+    'Mobile Menu Button Has Accessible Name',
+    $menuButtonMatch !== []
+        && preg_match('/\baria-label="[^"]+"/i', $menuButtonMatch[0]) === 1,
+    'The mobile navigation toggle <button> must have a non-empty aria-label'
+);
+
+$iconOnlyLinks = [
+    'facebook' => FACEBOOK_URL,
+    'instagram' => INSTAGRAM_URL,
+    'twitter' => TWITTER_URL,
+    'youtube' => YOUTUBE_URL,
+    'tiktok' => TIKTOK_URL,
+];
+$unnamedIconLinks = [];
+foreach ($iconOnlyLinks as $platform => $url) {
+    if (!preg_match('/<a\b[^>]*href="' . preg_quote($url, '/') . '"[^>]*>/i', $homeHtml, $linkMatch)) {
+        $unnamedIconLinks[] = "$platform link not found (href: $url)";
+        continue;
+    }
+    $ariaLabel = preg_match('/\baria-label="([^"]*)"/i', $linkMatch[0], $labelMatch) ? trim($labelMatch[1]) : '';
+    if ($ariaLabel === '' || stripos($ariaLabel, $platform) === false) {
+        $unnamedIconLinks[] = "$platform link aria-label must be non-empty and name the platform";
+    }
+}
+$validator->test(
+    'Footer Social Links Have Accessible Names',
+    empty($unnamedIconLinks),
+    'Icon-only social anchors without a naming aria-label: ' . implode('; ', $unnamedIconLinks)
+);
+
+// Floating WhatsApp chat link.
+preg_match('/<a\b[^>]*href="https:\/\/wa\.me\/[^"]*"[^>]*>/i', $homeHtml, $whatsAppLinkMatch);
+$validator->test(
+    'WhatsApp Floating Link Has Accessible Name',
+    $whatsAppLinkMatch !== []
+        && preg_match('/\baria-label="([^"]*)"/i', $whatsAppLinkMatch[0], $whatsAppLabelMatch) === 1
+        && trim($whatsAppLabelMatch[1]) !== ''
+        && stripos($whatsAppLabelMatch[1], 'whatsapp') !== false,
+    'The floating WhatsApp <a> must have a non-empty aria-label describing the WhatsApp chat action'
+);
+
+// Test 12c: Text Contrast Tokens (WCAG AA; ticket #19) - the orange-accent
+// theme token must be dark enough to pass >= 4.5:1 on cream (#F5F0E8) and on
+// white, and no text-gray-500 may remain on light backgrounds in rendered
+// page HTML. Assertions run against rendered home page HTML.
+echo "\n--- Text Contrast Tokens ---\n";
+
+/**
+ * WCAG 2.x relative luminance for a #RRGGBB colour.
+ */
+function wcagLuminance($hex) {
+    $hex = ltrim($hex, '#');
+    $channel = function($i) {
+        $c = hexdec(substr($GLOBALS['__wcag_hex'], $i * 2, 2)) / 255;
+        return $c <= 0.03928 ? $c / 12.92 : pow(($c + 0.055) / 1.055, 2.4);
+    };
+    $GLOBALS['__wcag_hex'] = $hex;
+    return 0.2126 * $channel(0) + 0.7152 * $channel(1) + 0.0722 * $channel(2);
+}
+
+/**
+ * WCAG contrast ratio between two #RRGGBB colours.
+ */
+function wcagContrast($hexA, $hexB) {
+    $la = wcagLuminance($hexA);
+    $lb = wcagLuminance($hexB);
+    if ($la < $lb) {
+        [$la, $lb] = [$lb, $la];
+    }
+    return ($la + 0.05) / ($lb + 0.05);
+}
+
+$oldOrangeHex = '#C97C3B';
+$newOrangeHex = '#9A5B21';
+$orangeToken = firstMatch('/\'orange-accent\':\s*\'(#[0-9A-Fa-f]{6})\'/', $homeHtml);
+
+$validator->test(
+    'Orange Accent Token Replaced',
+    $orangeToken !== null
+        && strtoupper($orangeToken) === strtoupper($newOrangeHex)
+        && stripos($homeHtml, $oldOrangeHex) === false
+        && stripos($galleryHtml, $oldOrangeHex) === false,
+    "Tailwind config must set orange-accent to $newOrangeHex and no longer contain $oldOrangeHex (found: " . ($orangeToken ?: 'none') . ")"
+);
+
+if ($orangeToken !== null) {
+    $creamContrast = wcagContrast($orangeToken, '#F5F0E8');
+    $whiteContrast = wcagContrast($orangeToken, '#FFFFFF');
+    $validator->test(
+        'Orange Accent Passes WCAG AA On Cream And White',
+        $creamContrast >= 4.5 && $whiteContrast >= 4.5,
+        sprintf(
+            'orange-accent %s must reach >= 4.5:1 on cream #F5F0E8 and white (computed: %.2f:1 on cream, %.2f:1 on white)',
+            $orangeToken,
+            $creamContrast,
+            $whiteContrast
+        )
+    );
+} else {
+    $validator->test('Orange Accent Passes WCAG AA On Cream And White', false, 'orange-accent token not found in rendered Tailwind config');
+}
+
+$homeGray500Count = substr_count($homeHtml, 'text-gray-500');
+$galleryGray500Count = substr_count($galleryHtml, 'text-gray-500');
+$validator->test(
+    'No text-gray-500 On Light Backgrounds',
+    $homeGray500Count === 0 && $galleryGray500Count === 0,
+    "text-gray-500 must be gone from rendered light-background page HTML (home: $homeGray500Count, gallery: $galleryGray500Count occurrences)"
+);
+
+// Test 12: Structured Data (JSON-LD) - home page only
 // The home page must describe the business as a LocalBusiness and a
 // TouristAttraction (@graph, cross-referenced by @id). Self-serving
 // aggregateRating markup is deliberately forbidden (manual-penalty risk).

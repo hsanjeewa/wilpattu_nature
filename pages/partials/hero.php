@@ -6,9 +6,10 @@
 <section id="home" class="relative min-h-screen flex items-center justify-center overflow-hidden">
     <!-- Background Image -->
     <div class="absolute inset-0">
-        <img src="<?php echo image('hero/hero-elephant.webp'); ?>" 
+        <img src="<?php echo $heroImageSrc; ?>"<?php echo imageSizeAttrs($heroImageSrc); ?> 
               alt="Elephant in Wilpattu National Park" 
               class="w-full h-full object-cover"
+              fetchpriority="high"
               onerror="this.src='https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=1920'">
         <!-- Overlay -->
         <div class="absolute inset-0 hero-overlay"></div>
